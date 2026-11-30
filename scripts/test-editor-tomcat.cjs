@@ -1,0 +1,68 @@
+/* Teste da aplicação implantada, não de HTML simulado. Só executado no CI
+ * com banco descartável; nunca cria usuários em um banco do notebook. */
+const assert=require("node:assert/strict");
+const {chromium}=require("playwright-core");
+const base=process.env.CF_TEST_URL;
+if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.env.RUN_DB_INTEGRATION!=="true")
+ throw Error("Este teste exige Tomcat local e PostgreSQL de integração descartável.");
+(async()=>{
+ const browser=await chromium.launch({channel:"chrome",headless:true,args:["--no-sandbox"]});
+ const page=await browser.newPage({viewport:{width:1600,height:1000}});
+ const erros=[];
+ page.on("pageerror",e=>erros.push(e.message));
+ try{
+  await page.goto(base+"primeiro-acesso.xhtml");
+  const senha="CiSomenteTeste2026";
+  await page.locator('input[name="formInicial:login"]').fill("ci_editor");
+  await page.locator('input[type=password]').nth(0).fill(senha);
+  await page.locator('input[type=password]').nth(1).fill(senha);
+  await page.getByRole("button",{name:"Criar administrador"}).click();
+  await page.waitForURL("**/login.xhtml");
+  await page.locator('input[name="formLogin:login"]').fill("ci_editor");
+  await page.locator('input[type=password]').fill(senha);
+  await page.getByRole("button",{name:"Entrar",exact:true}).click();
+  await page.waitForURL("**/index.xhtml");
+  await page.goto(base+"editar-modelo.xhtml");
+  await page.waitForFunction(()=>window.CFCanvas&&document.getElementById("cfCanvas")?.dataset.cfEditorBuild==="camadas-v2");
+  assert(await page.locator('script[src*="canvas-modelo-v2.js"]').count(),"WAR não serviu o JS versionado.");
+  const fundo=page.locator("#cfAddBackground"),imagem=page.locator(".cf-obj-image");
+  assert(await fundo.isDisabled());
+  const png=await page.evaluate(()=>{
+   const c=document.createElement("canvas");c.width=210;c.height=297;
+   const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,210,297);
+   ctx.fillStyle="#ddd";ctx.fillRect(0,0,50,50);
+   return c.toDataURL().split(",")[1];
+  });
+  await page.locator("#cfImageFile").setInputFiles({name:"timbrado.png",mimeType:"image/png",buffer:Buffer.from(png,"base64")});
+  await imagem.waitFor();
+  assert(await fundo.isEnabled(),"Botão não habilitou no XHTML renderizado pelo JSF.");
+  const inspetor=page.locator("#cfInspector");
+  await inspetor.locator("summary").click();
+  await page.locator("#cfW").fill("500");await page.locator("#cfW").press("Tab");
+  assert.equal(await imagem.evaluate(el=>el.cf.w),500);
+  await page.locator("#cfH").fill("700");await page.locator("#cfH").press("Tab");
+  assert.equal(await imagem.evaluate(el=>el.cf.h),700);
+  await page.keyboard.press("Escape");
+  await fundo.click();
+  assert.equal(await imagem.evaluate(el=>el.cf.background),true);
+  assert.equal(await imagem.evaluate(el=>getComputedStyle(el).pointerEvents),"none");
+  await inspetor.locator("summary").click();
+  await page.locator("#cfFitBackground").click();
+  assert.deepEqual(await imagem.evaluate(el=>[el.cf.x,el.cf.y,el.cf.w,el.cf.h]),[0,0,642,907]);
+  await page.keyboard.press("Escape");
+  await page.locator('[data-cf-add="text"]').click();
+  const texto=page.locator(".cf-obj-text").last();
+  await texto.dblclick({position:{x:60,y:35}});
+  await texto.locator(".cf-texto").fill("Contrato sobre papel timbrado");
+  await page.locator("main h2").click();
+  assert.equal(await page.locator(".cf-selected,.cf-editing").count(),0);
+  await texto.click({position:{x:60,y:35}});
+  assert(await texto.evaluate(el=>el.classList.contains("cf-selected")));
+  assert.equal(await imagem.evaluate(el=>getComputedStyle(el).zIndex),"0");
+  assert(await page.evaluate(()=>CFCanvas.salvar()));
+  const conteudo=await page.locator('[id="form:conteudo"]').inputValue();
+  assert.match(conteudo,/\|fundo\n/);
+  assert.equal(erros.length,0,erros.join("; "));
+  console.log("Tomcat/JSF real: primeiro acesso, login, upload, propriedades, fundo, escrita e desseleção aprovados.");
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});
