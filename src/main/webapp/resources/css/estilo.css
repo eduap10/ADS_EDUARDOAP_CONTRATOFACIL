@@ -639,10 +639,8 @@ html[data-cf-theme="dark"] .cf-auth .mensagens-acesso{color:#ffaaa5}
 .cf-fields-panel .ajuda-campo{font-size:.76rem;min-height:38px}
 .cf-fields-panel .link-acao-subtil{font-size:.74rem;padding:7px 9px;margin:3px 0}
 .cf-canvas-stage .cf-tag-chip{display:inline;vertical-align:baseline;padding:0 2px;border-bottom:1px dotted #618aa5;border-radius:2px;background:transparent;color:inherit;font:inherit;white-space:normal;cursor:text;line-height:inherit}
-.cf-canvas-stage .cf-tag-chip::before{font:inherit;color:inherit;text-decoration:inherit}
 .cf-canvas-stage .cf-tag-chip:hover{outline:1px dotted #618aa5}
-.cf-tag-chip::before{content:attr(data-label)}
-.cf-tag-chip .cf-tag-key{font-size:0!important;display:inline-block;width:0;max-width:0;overflow:hidden}
+.cf-canvas-stage .cf-tag-chip.cf-tag-selected{outline:2px solid #2784bd;outline-offset:1px}
 .cf-canvas-stage.cf-tag-drop-ready{outline:2px dashed #268ac7;outline-offset:3px}
 @media(min-width:1750px){.cf-app .pagina-editor-modelo .cf-workspace:not(.cf-preview-hidden){grid-template-columns:230px minmax(0,1.2fr) minmax(0,.85fr)}.cf-workspace>.area-previa-modelo{grid-column:3;grid-row:1}}
 @media(max-width:820px){.cf-app .pagina-editor-modelo .cf-workspace,.cf-app .pagina-editor-modelo .cf-workspace.cf-preview-hidden{grid-template-columns:minmax(0,1fr)!important}.cf-workspace>.cf-fields-panel,.cf-workspace>.area-editor-modelo,.cf-workspace>.area-previa-modelo{grid-column:1;grid-row:auto;position:static;max-height:none}.cf-fields-panel .lista-campos{max-height:220px}.cf-fields-panel .campos-catalogo{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}}

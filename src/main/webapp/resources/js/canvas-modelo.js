@@ -28,7 +28,9 @@ function dec(txt){return new TextDecoder().decode(Uint8Array.from(atob(txt),c=>c
   const chip=document.createElement("span");chip.className="cf-tag-chip";chip.dataset.cfTag=tag;
   chip.dataset.label=campo.querySelector(".nome-campo")?.textContent.trim()||campo.textContent.trim()||tag;
   chip.title=chip.dataset.label+" · "+tag;chip.contentEditable="false";chip.setAttribute("aria-label",chip.dataset.label);
-  const key=document.createElement("span");key.className="cf-tag-key";key.textContent=tag;chip.append(key);return chip;
+  // O nome é texto visível de verdade, não conteúdo gerado por CSS.
+  // A chave fica no atributo e só é restaurada na serialização.
+  chip.textContent=chip.dataset.label;return chip;
  }
  function mostrarTags(edit){
   const walk=document.createTreeWalker(edit,NodeFilter.SHOW_TEXT),nodes=[];
@@ -61,8 +63,8 @@ function dec(txt){return new TextDecoder().decode(Uint8Array.from(atob(txt),c=>c
  function offsets(edit,r){
   const antes=document.createRange();antes.selectNodeContents(edit);
   antes.setEnd(r.startContainer,r.startOffset);
-  const inicio=antes.toString().length;
-  return [inicio,inicio+r.toString().length];
+  const inicio=rawTags(antes.cloneContents()).textContent.length;
+  return [inicio,inicio+rawTags(r.cloneContents()).textContent.length];
  }
  function intervaloPorOffsets(edit,indices){
   const walker=document.createTreeWalker(edit,NodeFilter.SHOW_TEXT),nodes=[];
@@ -71,9 +73,9 @@ function dec(txt){return new TextDecoder().decode(Uint8Array.from(atob(txt),c=>c
   function ponto(n,final){
    let total=0;
    for(const node of nodes){
-    const limite=total+node.length;
+    const chip=tagNo(node);
+    const limite=total+(chip?chip.dataset.cfTag.length:node.length);
     if(n<limite||(final&&n===limite)){
-     const chip=tagNo(node);
      if(chip){const p=chip.parentNode,i=Array.from(p.childNodes).indexOf(chip);return [p,i+(final?1:0)];}
      return [node,Math.max(0,n-total)];
     }
@@ -95,17 +97,25 @@ function dec(txt){return new TextDecoder().decode(Uint8Array.from(atob(txt),c=>c
    restoreRange(edit,intervaloPorOffsets(edit,indices));
   }
  }
- // Clique simples na etiqueta seleciona o campo inteiro; texto ao redor
- // continua selecionável por arrasto. A chave nunca vira texto digitável.
- stage.addEventListener("click",e=>{
-  const chip=e.target.closest?.(".cf-tag-chip");if(!chip)return;
+ // A etiqueta pode ser selecionada inteira sem expor a chave à edição.
+ let inicioTagPointer=null;
+ function selecionarTag(chip){
   const obj=chip.closest(".cf-canvas-obj"),edit=chip.closest(".cf-texto,.cf-edit-table td,.cf-edit-table th");
   if(!obj||!edit)return;
-  const sel=window.getSelection();
-  if(obj.classList.contains("cf-editing")&&sel?.rangeCount&&!sel.isCollapsed&&
-      !tagNo(sel.anchorNode)&&!tagNo(sel.focusNode)&&!e.shiftKey)return;
   if(!obj.classList.contains("cf-editing"))enterEditing(obj,edit);
   const r=document.createRange();r.selectNode(chip);restoreRange(edit,r);ribbonState();
+ }
+ stage.addEventListener("pointerdown",e=>{
+  inicioTagPointer={x:e.clientX,y:e.clientY};
+  const chip=e.target.closest?.(".cf-tag-chip");
+  if(chip&&!chip.closest(".cf-canvas-obj")?.classList.contains("cf-editing")){
+   e.preventDefault();e.stopPropagation();selecionarTag(chip);
+  }
+ },true);
+ stage.addEventListener("click",e=>{
+  const chip=e.target.closest?.(".cf-tag-chip");if(!chip)return;
+  if(e.shiftKey||inicioTagPointer&&Math.hypot(e.clientX-inicioTagPointer.x,e.clientY-inicioTagPointer.y)>4)return;
+  selecionarTag(chip);
  });
  function textoCelula(cell){return rawTags(cell.cloneNode(true)).textContent.replace(/[\r\n|\u001f]/g," ").slice(0,500);}
  function htmlTexto(edit){return rawTags(edit.cloneNode(true)).innerHTML;}
@@ -725,6 +735,10 @@ function commandState(command){
 }
 function ribbonState(){
  const sel=window.getSelection(),edit=focusEditable;
+ const range=sel?.rangeCount&&!sel.isCollapsed?sel.getRangeAt(0):null;
+ stage.querySelectorAll(".cf-tag-chip").forEach(chip=>{
+  chip.classList.toggle("cf-tag-selected",Boolean(range&&edit?.contains(chip)&&range.intersectsNode(chip)));
+ });
  const active=!!selected?.classList.contains("cf-editing") && !!edit?.isConnected &&
    !!sel?.rangeCount && edit.contains(sel.anchorNode) && edit.contains(sel.focusNode);
  document.querySelectorAll("[data-cf-format]").forEach(button=>{

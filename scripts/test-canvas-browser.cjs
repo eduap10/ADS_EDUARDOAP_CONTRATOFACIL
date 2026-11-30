@@ -329,7 +329,7 @@ const html='<!doctype html><html><head><meta charset="utf-8"><style>'+css+'</sty
   await arrastarCampo(nome,edit,{x:90,y:25});
   assert.equal(await edit.locator(".cf-tag-chip").count(),1);
   assert.equal(await edit.locator(".cf-tag-chip").getAttribute("data-label"),"Nome completo");
-  assert.equal(await edit.locator(".cf-tag-key").textContent(),"{{colaborador.nome}}");
+  assert.equal(await edit.locator(".cf-tag-chip").getAttribute("data-cf-tag"),"{{colaborador.nome}}");
   const extra=campos.locator('.botao-campo[data-tag="{{personalizada.teste}}"]');
   await arrastarCampo(extra,campos.locator("#cfCanvas"),{x:180,y:440});
   assert.equal(await campos.locator(".cf-obj-text").count(),2);
@@ -351,7 +351,7 @@ const html='<!doctype html><html><head><meta charset="utf-8"><style>'+css+'</sty
   await primeira.dblclick({position:{x:35,y:20}});
   const etiqueta=primeira.locator(".cf-tag-chip").first();
   await etiqueta.click();
-  assert.equal(await campos.evaluate(()=>getSelection().toString()),"{{colaborador.nome}}","Clique não selecionou o campo inteiro.");
+  assert.equal(await campos.evaluate(()=>getSelection().getRangeAt(0).cloneContents().querySelector(".cf-tag-chip")?.dataset.cfTag),"{{colaborador.nome}}","Clique não selecionou o campo inteiro.");
   await campos.locator("#cfFontFamily").selectOption("Georgia");
   await campos.locator("#cfFontSize").fill("18");
   await campos.locator("#cfFontSize").press("Tab");
