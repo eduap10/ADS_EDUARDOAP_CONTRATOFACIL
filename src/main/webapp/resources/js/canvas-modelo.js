@@ -32,26 +32,42 @@ function dec(txt){return new TextDecoder().decode(Uint8Array.from(atob(txt),c=>c
   // A chave fica no atributo e só é restaurada na serialização.
   chip.textContent=chip.dataset.label;return chip;
  }
+ // Recupera também tags antigas fragmentadas entre spans por formatações.
+ // Não atravessa parágrafos, quebras de linha nem etiquetas existentes.
  function mostrarTags(edit){
-  const walk=document.createTreeWalker(edit,NodeFilter.SHOW_TEXT),nodes=[];
-  while(walk.nextNode())nodes.push(walk.currentNode);
-  for(const n of nodes){
-   if(n.parentElement?.closest(".cf-tag-chip,script,style"))continue;
-   const value=n.nodeValue,matches=Array.from(value.matchAll(/\{\{[a-zA-Z][a-zA-Z0-9_.]*\}\}/g));
-   if(!matches.length)continue;
-   const frag=document.createDocumentFragment();let pos=0;
-   for(const m of matches){frag.append(value.slice(pos,m.index),etiqueta(m[0]));pos=m.index+m[0].length;}
-   frag.append(value.slice(pos));n.replaceWith(frag);
+  const grupos=[];let grupo=[];
+  function fechar(){if(grupo.length)grupos.push(grupo);grupo=[];}
+  function visitar(no){
+   if(no.nodeType===Node.TEXT_NODE){if(no.length)grupo.push(no);return;}
+   if(no.nodeType!==Node.ELEMENT_NODE)return;
+   if(no.matches(".cf-tag-chip,script,style,br,img")){fechar();return;}
+   const bloco=no.matches("p,div,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,ul,ol");
+   if(bloco)fechar();
+   Array.from(no.childNodes).forEach(visitar);
+   if(bloco)fechar();
   }
+  Array.from(edit.childNodes).forEach(visitar);fechar();
+  let mudou=false;
+  for(const nodes of grupos){
+   let unido="";const inicios=nodes.map(n=>{const i=unido.length;unido+=n.nodeValue;return i;});
+   const matches=Array.from(unido.matchAll(/\{\{[a-zA-Z][a-zA-Z0-9_.]*\}\}/g)).filter(m=>campoTag(m[0]));
+   function ponto(pos,final){
+    for(let i=nodes.length-1;i>=0;i--){
+     if(pos>inicios[i]||(!final&&pos===inicios[i])||i===0)return [nodes[i],pos-inicios[i]];
+    }
+   }
+   for(const m of matches.reverse()){
+    const r=document.createRange();r.setStart(...ponto(m.index,false));r.setEnd(...ponto(m.index+m[0].length,true));
+    r.deleteContents();r.insertNode(etiqueta(m[0]));mudou=true;
+   }
+  }
+  return mudou;
  }
  function rawTags(container){
   container.querySelectorAll(".cf-tag-chip").forEach(chip=>{
    const tag=chip.dataset.cfTag;chip.replaceWith(document.createTextNode(tagPattern.test(tag||"")?tag:chip.textContent));
   });return container;
  }
- // A tag é atômica na escrita, mas vira seu texto original temporariamente
- // durante a formatação. Assim o navegador aplica os mesmos comandos que
- // usa nas palavras comuns, sem deixar a chave ser editada pelo usuário.
  function tagNo(no){return (no?.nodeType===1?no:no?.parentElement)?.closest(".cf-tag-chip");}
  function intervaloCompleto(edit,r){
   if(!r||r.collapsed)return r;
@@ -60,13 +76,18 @@ function dec(txt){return new TextDecoder().decode(Uint8Array.from(atob(txt),c=>c
   if(fim&&edit.contains(fim))r.setEndAfter(fim);
   return r;
  }
- function offsets(edit,r){
+ function offsets(edit,r,unitario=false){
+  const medida=fragmento=>{
+   if(unitario)fragmento.querySelectorAll(".cf-tag-chip").forEach(chip=>chip.replaceWith(document.createTextNode("\uFFFC")));
+   else rawTags(fragmento);
+   return fragmento.textContent.length;
+  };
   const antes=document.createRange();antes.selectNodeContents(edit);
   antes.setEnd(r.startContainer,r.startOffset);
-  const inicio=rawTags(antes.cloneContents()).textContent.length;
-  return [inicio,inicio+rawTags(r.cloneContents()).textContent.length];
+  const inicio=medida(antes.cloneContents());
+  return [inicio,inicio+medida(r.cloneContents())];
  }
- function intervaloPorOffsets(edit,indices){
+ function intervaloPorOffsets(edit,indices,unitario=false){
   const walker=document.createTreeWalker(edit,NodeFilter.SHOW_TEXT),nodes=[];
   while(walker.nextNode())if(walker.currentNode.length)nodes.push(walker.currentNode);
   const r=document.createRange();
@@ -74,7 +95,7 @@ function dec(txt){return new TextDecoder().decode(Uint8Array.from(atob(txt),c=>c
    let total=0;
    for(const node of nodes){
     const chip=tagNo(node);
-    const limite=total+(chip?chip.dataset.cfTag.length:node.length);
+    const limite=total+(chip?(unitario?1:chip.dataset.cfTag.length):node.length);
     if(n<limite||(final&&n===limite)){
      if(chip){const p=chip.parentNode,i=Array.from(p.childNodes).indexOf(chip);return [p,i+(final?1:0)];}
      return [node,Math.max(0,n-total)];
@@ -86,16 +107,50 @@ function dec(txt){return new TextDecoder().decode(Uint8Array.from(atob(txt),c=>c
   const [a,b]=indices;const inicio=ponto(a,false),fim=a===b?inicio:ponto(b,true);
   r.setStart(...inicio);r.setEnd(...fim);return r;
  }
+ let formatandoTags=false;
+ // Cada campo ocupa um único caractere temporário, impossível de fragmentar
+ // por uma seleção parcial. A chave nunca é exposta ao execCommand.
  function formatarSelecao(edit,r,acao){
   r=intervaloCompleto(edit,r);
-  const temTag=r&&!r.collapsed&&Array.from(edit.querySelectorAll(".cf-tag-chip")).some(chip=>r.intersectsNode(chip));
-  if(!temTag){acao(r);return;}
-  const indices=offsets(edit,r);
-  rawTags(edit);const texto=intervaloPorOffsets(edit,indices);restoreRange(edit,texto);
-  try{acao(texto);}finally{
-   mostrarTags(edit);
-   restoreRange(edit,intervaloPorOffsets(edit,indices));
+  const chips=Array.from(edit.querySelectorAll(".cf-tag-chip"));
+  if(!r||r.collapsed||!chips.some(chip=>r.intersectsNode(chip))){acao(r);return;}
+  const indices=offsets(edit,r,true),original=edit.innerHTML,marcadores=new Map();
+  const ocupado=new Set(edit.textContent);let codigo=0xE000;
+  for(const chip of chips){
+   while(ocupado.has(String.fromCharCode(codigo))&&codigo<=0xF8FF)codigo++;
+   if(codigo>0xF8FF){console.warn("Limite de marcadores de formatação.");return;}
+   const marca=String.fromCharCode(codigo++);marcadores.set(marca,chip.dataset.cfTag);
   }
+  formatandoTags=true;
+  try{
+   chips.forEach((chip,i)=>chip.replaceWith(document.createTextNode(Array.from(marcadores.keys())[i])));
+   const texto=intervaloPorOffsets(edit,indices,true);restoreRange(edit,texto);acao(texto);
+   const walker=document.createTreeWalker(edit,NodeFilter.SHOW_TEXT),nodes=[];
+   while(walker.nextNode())nodes.push(walker.currentNode);
+   const vistos=new Set();
+   for(const n of nodes){
+    if(!Array.from(n.nodeValue).some(c=>marcadores.has(c)))continue;
+    const frag=document.createDocumentFragment();let trecho="";
+    for(const c of n.nodeValue){
+     if(!marcadores.has(c)){trecho+=c;continue;}
+     if(vistos.has(c))throw Error("Marcador duplicado.");
+     frag.append(trecho,etiqueta(marcadores.get(c)));trecho="";vistos.add(c);
+    }
+    frag.append(trecho);n.replaceWith(frag);
+   }
+   if(vistos.size!==marcadores.size)throw Error("Marcador de campo perdido.");
+  }catch(e){
+   edit.innerHTML=original;console.warn("Formatação revertida para preservar os campos.",e);
+  }finally{
+   formatandoTags=false;restoreRange(edit,intervaloPorOffsets(edit,indices,true));
+  }
+ }
+ function recuperarTagsDigitadas(edit){
+  if(formatandoTags)return;
+  const sel=window.getSelection();
+  const r=sel?.rangeCount&&edit.contains(sel.getRangeAt(0).commonAncestorContainer)?sel.getRangeAt(0):null;
+  const indices=r?offsets(edit,intervaloCompleto(edit,r.cloneRange())):null;
+  if(mostrarTags(edit)&&indices)restoreRange(edit,intervaloPorOffsets(edit,indices));
  }
  // A etiqueta pode ser selecionada inteira sem expor a chave à edição.
  let inicioTagPointer=null;
@@ -197,7 +252,7 @@ function render(el){
   div.addEventListener("focus",()=>{focusEditable=div;choose(el);});
   div.addEventListener("click",()=>{focusEditable=div;choose(el);remember();});
   div.addEventListener("keyup",remember);div.addEventListener("mouseup",remember);
-  div.addEventListener("input",()=>{s.html=htmlTexto(div);updatePreview();scheduleHistory();});
+  div.addEventListener("input",()=>{if(formatandoTags)return;recuperarTagsDigitadas(div);s.html=htmlTexto(div);updatePreview();scheduleHistory();});
  }else if(s.tipo==="line"){
   const line=document.createElement("div");line.className="cf-real-line cf-"+s.orient;
   line.style.borderColor="#"+s.color;line.style.borderWidth=s.weight+"px";area.append(line);
@@ -215,7 +270,7 @@ function render(el){
       td.dataset.r=r;td.dataset.c=c;td.textContent=s.cells[r][c];mostrarTags(td);
       td.addEventListener("focus",()=>{focusEditable=td;choose(el);});
       td.addEventListener("keyup",remember);td.addEventListener("mouseup",remember);
-      td.addEventListener("input",()=>{s.cells[r][c]=textoCelula(td);updatePreview();scheduleHistory();});
+      td.addEventListener("input",()=>{if(formatandoTags)return;recuperarTagsDigitadas(td);s.cells[r][c]=textoCelula(td);updatePreview();scheduleHistory();});
       tr.append(td);
     }
     body.append(tr);
@@ -842,6 +897,7 @@ bindButton("cfFormatReset",clearTextFormat);
    }
   }
   if(!range){range=document.createRange();range.selectNodeContents(edit);range.collapse(false);}
+  range=intervaloCompleto(edit,range);
   const inside=(range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement)?.closest(".cf-tag-chip");
   if(inside&&edit.contains(inside)){range.setStartAfter(inside);range.collapse(true);}
   const node=etiqueta(tag);range.deleteContents();range.insertNode(node);
