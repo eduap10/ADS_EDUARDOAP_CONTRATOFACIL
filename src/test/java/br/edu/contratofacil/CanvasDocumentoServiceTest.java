@@ -83,7 +83,7 @@ class CanvasDocumentoServiceTest {
     @Test void estilosTipograficosSãoPreservadosNoCicloCanvasEWord() throws Exception {
         String conteudo = "<p style=\"text-align:center;margin-left:24px;\">"
             + "<span style=\"font-family:Georgia;font-size:18pt;color:#336699;"
-            + "background-color:#FFF176;font-weight:700;text-decoration:underline;\">"
+            + "background-color:#FFF176;font-weight:700;font-style:italic;text-decoration:underline line-through;\">"
             + "{{colaborador.nome}}</span></p>";
         String texto=CanvasDocumentoService.CABECALHO+
             "T|20|25|550|100|"+b64(conteudo)+"\n";
@@ -111,6 +111,10 @@ class CanvasDocumentoServiceTest {
             assertEquals(18,run.getFontSize());
             assertTrue(run.isBold());
             assertEquals("336699",run.getColor());
+            assertTrue(run.isItalic());
+            assertTrue(run.isStrikeThrough());
+            assertEquals(org.apache.poi.xwpf.usermodel.UnderlinePatterns.SINGLE,run.getUnderline());
+            assertTrue(run.getCTR().xmlText().contains("FFF176"));
         }
     }
 
