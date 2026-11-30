@@ -385,6 +385,34 @@ const html='<!doctype html><html><head><meta charset="utf-8"><style>'+css+'</sty
   assert.equal(await etiqueta.count(),1,"Limpar formato removeu a tag.");
   assert.equal(await etiqueta.getAttribute("data-cf-tag"),"{{colaborador.nome}}");
   await campos.close();
+  // Reproduz a sobreposição do cabeçalho de ajuda sobre a barra de formatação.
+  // Usa o markup XHTML real, CSS e JS de produção, sem depender do Tomcat.
+  const xhtml=fs.readFileSync("src/main/webapp/editar-modelo.xhtml","utf8");
+  const ajudaMarkup=xhtml.match(/<details class="cf-editor-help">[\s\S]*?<\/details>/)[0];
+  const ajudaPage=await browser.newPage({viewport:{width:1280,height:900}});
+  ajudaPage.on("pageerror",e=>failures.push(e.message));
+  await ajudaPage.setContent(html.replace('<div class="cf-toolbar-sticky">','<div class="titulo"><div class="cf-editor-actions">'+ajudaMarkup+'</div></div><div class="cf-toolbar-sticky">'));
+  await ajudaPage.addStyleTag({content:".cf-editor-actions{margin-left:auto;margin-right:20px}.cf-toolbar-sticky{min-height:100px}"});
+  const ajuda=ajudaPage.locator(".cf-editor-help"),popover=ajuda.locator(".cf-help-popover");
+  const posicaoFolha=await ajudaPage.locator("#cfCanvas").boundingBox();
+  for(const tema of ["light","dark"]){
+    await ajudaPage.evaluate(t=>{document.documentElement.dataset.cfTheme=t;},tema);
+    await ajuda.locator("summary").click();
+    assert.equal(await ajuda.getAttribute("open"),"");
+    const a=await popover.boundingBox(),b=await ajudaPage.locator(".cf-toolbar-sticky").boundingBox();
+    const x1=Math.max(a.x,b.x),x2=Math.min(a.x+a.width,b.x+b.width);
+    const y1=Math.max(a.y,b.y),y2=Math.min(a.y+a.height,b.y+b.height);
+    assert(x2>x1&&y2>y1,"O cenário precisa reproduzir a sobreposição.");
+    assert(await ajudaPage.evaluate(({x,y})=>!!document.elementFromPoint(x,y)?.closest(".cf-help-popover"),{x:(x1+x2)/2,y:(y1+y2)/2}),"A barra de formatação encobriu a ajuda no tema "+tema);
+    assert.deepEqual(await ajudaPage.locator("#cfCanvas").boundingBox(),posicaoFolha,"Abrir ajuda deslocou a folha.");
+    await ajudaPage.keyboard.press("Escape");
+    assert.equal(await ajuda.getAttribute("open"),null);
+  }
+  await ajuda.locator("summary").click();
+  await ajudaPage.mouse.click(5,5);
+  assert.equal(await ajuda.getAttribute("open"),null,"Clique fora deve fechar ajuda.");
+  await ajudaPage.close();
+  console.log("Ajuda: sobreposição, temas, posição da folha e fechamento aprovados.");
   console.log("Campos: arrastar, clique, etiquetas, prévia e reabertura aprovados.");
   assert.equal(failures.length,0,failures.join("; "));
   console.log("Chrome: mouse, 8 alças, Delete, Backspace, setas, Shift+setas, Ctrl+D e Ctrl+Z aprovados.");

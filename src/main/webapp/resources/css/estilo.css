@@ -647,7 +647,10 @@ html[data-cf-theme="dark"] .cf-auth .mensagens-acesso{color:#ffaaa5}
 
 /* Ajuda contextual recolhida: não desloca a página A4 e usa as cores do tema. */
 .cf-editor-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.cf-editor-help{position:relative;z-index:30;color:var(--cf-ui-ink)}
+/* A ajuda é um overlay: deve ficar acima da barra sticky (30) e do menu (50).
+ * Somente o painel aberto eleva a camada, sem alterar a ordem dos objetos A4. */
+.cf-editor-help{position:relative;color:var(--cf-ui-ink)}
+.cf-editor-help[open]{z-index:60}
 .cf-editor-help summary{list-style:none;display:flex;align-items:center;gap:6px;cursor:pointer;padding:9px 12px;border:1px solid var(--cf-ui-border);border-radius:7px;background:var(--cf-ui-input);color:var(--cf-ui-link);font-size:.85rem}
 .cf-editor-help summary::-webkit-details-marker{display:none}
 .cf-editor-help summary:focus-visible{outline:2px solid var(--cf-ui-link);outline-offset:2px}
