@@ -9,6 +9,11 @@ const W=642,H=907,PREFIX="CFCANVAS1\n",MAX=100;
 const $=id=>document.getElementById(id);
 const stage=$("cfCanvas"),hidden=$("form:conteudo");
 if(!stage||!hidden)return;
+const ajuda=document.querySelector(".cf-editor-help");
+if(ajuda){
+ document.addEventListener("pointerdown",e=>{if(ajuda.open&&!ajuda.contains(e.target))ajuda.open=false;});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ajuda.open){ajuda.open=false;ajuda.querySelector("summary").focus();}});
+}
 const LABEL={colaborador:"Colaborador",gestor:"Gestor",testemunha1:"Testemunha 1",testemunha2:"Testemunha 2",outro:"Outro participante"};
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,Math.round(Number(v)||0)));
 let selected=null,drag=null,focusEditable=null,storedRange=null,examplesOn=true,timer;
@@ -42,6 +47,66 @@ function dec(txt){return new TextDecoder().decode(Uint8Array.from(atob(txt),c=>c
    const tag=chip.dataset.cfTag;chip.replaceWith(document.createTextNode(tagPattern.test(tag||"")?tag:chip.textContent));
   });return container;
  }
+ // A tag é atômica na escrita, mas vira seu texto original temporariamente
+ // durante a formatação. Assim o navegador aplica os mesmos comandos que
+ // usa nas palavras comuns, sem deixar a chave ser editada pelo usuário.
+ function tagNo(no){return (no?.nodeType===1?no:no?.parentElement)?.closest(".cf-tag-chip");}
+ function intervaloCompleto(edit,r){
+  if(!r||r.collapsed)return r;
+  const ini=tagNo(r.startContainer),fim=tagNo(r.endContainer);
+  if(ini&&edit.contains(ini))r.setStartBefore(ini);
+  if(fim&&edit.contains(fim))r.setEndAfter(fim);
+  return r;
+ }
+ function offsets(edit,r){
+  const antes=document.createRange();antes.selectNodeContents(edit);
+  antes.setEnd(r.startContainer,r.startOffset);
+  const inicio=antes.toString().length;
+  return [inicio,inicio+r.toString().length];
+ }
+ function intervaloPorOffsets(edit,indices){
+  const walker=document.createTreeWalker(edit,NodeFilter.SHOW_TEXT),nodes=[];
+  while(walker.nextNode())if(walker.currentNode.length)nodes.push(walker.currentNode);
+  const r=document.createRange();
+  function ponto(n,final){
+   let total=0;
+   for(const node of nodes){
+    const limite=total+node.length;
+    if(n<limite||(final&&n===limite)){
+     const chip=tagNo(node);
+     if(chip){const p=chip.parentNode,i=Array.from(p.childNodes).indexOf(chip);return [p,i+(final?1:0)];}
+     return [node,Math.max(0,n-total)];
+    }
+    total=limite;
+   }
+   return [edit,edit.childNodes.length];
+  }
+  const [a,b]=indices;const inicio=ponto(a,false),fim=a===b?inicio:ponto(b,true);
+  r.setStart(...inicio);r.setEnd(...fim);return r;
+ }
+ function formatarSelecao(edit,r,acao){
+  r=intervaloCompleto(edit,r);
+  const temTag=r&&!r.collapsed&&Array.from(edit.querySelectorAll(".cf-tag-chip")).some(chip=>r.intersectsNode(chip));
+  if(!temTag){acao(r);return;}
+  const indices=offsets(edit,r);
+  rawTags(edit);const texto=intervaloPorOffsets(edit,indices);restoreRange(edit,texto);
+  try{acao(texto);}finally{
+   mostrarTags(edit);
+   restoreRange(edit,intervaloPorOffsets(edit,indices));
+  }
+ }
+ // Clique simples na etiqueta seleciona o campo inteiro; texto ao redor
+ // continua selecionável por arrasto. A chave nunca vira texto digitável.
+ stage.addEventListener("click",e=>{
+  const chip=e.target.closest?.(".cf-tag-chip");if(!chip)return;
+  const obj=chip.closest(".cf-canvas-obj"),edit=chip.closest(".cf-texto,.cf-edit-table td,.cf-edit-table th");
+  if(!obj||!edit)return;
+  const sel=window.getSelection();
+  if(obj.classList.contains("cf-editing")&&sel?.rangeCount&&!sel.isCollapsed&&
+      !tagNo(sel.anchorNode)&&!tagNo(sel.focusNode)&&!e.shiftKey)return;
+  if(!obj.classList.contains("cf-editing"))enterEditing(obj,edit);
+  const r=document.createRange();r.selectNode(chip);restoreRange(edit,r);ribbonState();
+ });
  function textoCelula(cell){return rawTags(cell.cloneNode(true)).textContent.replace(/[\r\n|\u001f]/g," ").slice(0,500);}
  function htmlTexto(edit){return rawTags(edit.cloneNode(true)).innerHTML;}
  function rect(el,s){el.style.left=s.x+"px";el.style.top=s.y+"px";el.style.width=s.w+"px";el.style.height=s.h+"px";}
@@ -508,6 +573,7 @@ function applyInline(property,value){
    const blocks=Array.from(edit.children).filter(el=>el.matches("p,div,ul,ol,li,h1,h2,h3"));
    const targets=blocks.length?blocks:[edit];
    for(const el of targets){
+     el.querySelectorAll("[style]").forEach(n=>n.style.removeProperty(property));
      // Estilo fica no HTML persistido, não apenas no contêiner de edição.
      if(el===edit){
        const span=document.createElement("span");
@@ -517,17 +583,16 @@ function applyInline(property,value){
    }
    syncFormatted(edit);return;
  }
- const wrapper=document.createElement("span");
- wrapper.style.setProperty(property,value);
- try{
-   const frag=r.extractContents();
-   wrapper.append(frag);
-   r.insertNode(wrapper);
-   const next=document.createRange();next.selectNodeContents(wrapper);
-   restoreRange(edit,next);
- }catch(e){
-   console.warn("Não foi possível formatar a seleção",e);
- }
+ formatarSelecao(edit,r,range=>{
+   const wrapper=document.createElement("span");wrapper.style.setProperty(property,value);
+   try{
+     const frag=range.extractContents();
+     // A última escolha de fonte/cor prevalece sobre estilos internos.
+     frag.querySelectorAll("[style]").forEach(n=>n.style.removeProperty(property));
+     wrapper.append(frag);range.insertNode(wrapper);
+     const next=document.createRange();next.selectNodeContents(wrapper);restoreRange(edit,next);
+   }catch(e){console.warn("Não foi possível formatar a seleção",e);}
+ });
  syncFormatted(edit);
 }
 /*
@@ -626,11 +691,10 @@ function clearTextFormat(){
    // apenas o texto deixa esses estilos herdados dos pais, então usamos
    // a remoção de formatação do próprio navegador para preservar a seleção.
    if(!selected.classList.contains("cf-editing"))enterEditing(selected,edit);
-   restoreRange(edit,r);
-   if(!document.execCommand("removeFormat",false,null)){
-     console.warn("O navegador não conseguiu limpar a formatação selecionada.");
-     return;
-   }
+   formatarSelecao(edit,r,range=>{
+     restoreRange(edit,range);
+     if(!document.execCommand("removeFormat",false,null))console.warn("Não foi possível limpar a formatação.");
+   });
    remember();
  }else{
    // Sem seleção, limpamos os estilos da caixa, mas mantemos os parágrafos.
@@ -696,8 +760,11 @@ function toggleInlineCommand(command){
  }
  // O navegador alterna bold/italic/underline/strikeThrough para a seleção.
  // Também ajusta o estado da próxima digitação quando só há um cursor.
- const applied=document.execCommand(command,false,null);
- if(!applied)console.warn("Comando de formatação não disponível:",command);
+ formatarSelecao(edit,getRange(edit),range=>{
+   if(range)restoreRange(edit,range);
+   const applied=document.execCommand(command,false,null);
+   if(!applied)console.warn("Comando de formatação não disponível:",command);
+ });
  remember();
  syncFormatted(edit);
  ribbonState();

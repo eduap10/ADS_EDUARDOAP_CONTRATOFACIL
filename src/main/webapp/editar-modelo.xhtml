@@ -14,21 +14,22 @@
 <div class="titulo">
 <div><h2>Editor de modelos</h2>
 <p class="subtitulo">Escreva o texto e insira os dados da ficha por meio dos campos dinâmicos. Cada modelo pode ser reutilizado.</p></div>
-<h:link outcome="/modelos.xhtml" value="Voltar aos modelos" styleClass="link-acao-subtil"/>
-</div>
-<h:form id="form">
-<p:messages id="avisos" showDetail="true" closable="true"/>
-<details class="tutorial-editor">
-<summary><i class="pi pi-question-circle"></i> Como criar um modelo com campos automáticos?</summary>
+<div class="cf-editor-actions"><details class="cf-editor-help">
+<summary title="Orientações do editor"><i class="pi pi-question-circle" aria-hidden="true"></i> Ajuda</summary><div class="cf-help-popover" role="region" aria-label="Orientações do editor"><h3>Como criar um modelo</h3>
 <ol>
 <li>Selecione o tipo e dê um nome para identificar o modelo.</li>
 <li>Escreva normalmente o documento. Posicione o cursor onde deseja inserir um dado.</li>
-<li>Pesquise no painel <strong>Campos da ficha</strong> e clique no campo desejado, como <strong>Nome completo</strong>. No texto aparecerá o nome do campo. O identificador técnico permanece salvo internamente.</li>
+<li>Arraste um campo do painel <strong>Campos e tags</strong> ou clique para inserir. No texto aparecerá o nome do campo. O identificador técnico permanece salvo internamente.</li>
 <li>Ative <strong>Exemplo preenchido</strong> para simular os valores, sem acessar dados reais.</li>
 <li>Salve o modelo. Na aba <strong>Contratos</strong>, selecione um colaborador cadastrado. A visualização e a exportação mostrarão os dados da ficha dele.</li>
 </ol>
 <p>Se um atributo não tiver valor cadastrado, o documento indicará “Não informado”. Campos de exemplo são fictícios.</p>
-</details>
+</div></details>
+<h:link outcome="/modelos.xhtml" value="Voltar aos modelos" styleClass="link-acao-subtil"/></div>
+</div>
+<h:form id="form">
+<p:messages id="avisos" showDetail="true" closable="true"/>
+
 <div class="campos">
 <div><p:outputLabel for="tipo" value="Tipo de contrato"/>
 <span class="icone-ajuda" title="Classificação cadastrada na aba Tipos. Organiza os modelos por finalidade." aria-label="Ajuda: classificação do modelo">ⓘ</span>
@@ -119,7 +120,7 @@ aria-label="Inserir #{tagOpcao.nome}">
 </aside>
 <div class="area-editor-modelo">
 <div class="cf-editor-heading"><div><div class="cf-kicker">EDITOR DE MODELOS</div><h3>Composição do documento</h3></div><button type="button" class="cf-secondary" id="cfTogglePreview" aria-controls="cfPreviewPanel" aria-expanded="true">Ocultar prévia</button></div>
-<p class="subtitulo">Edite o texto diretamente na página. Selecione um objeto para mover, arraste as bordas para redimensionar ou dê dois cliques para editar seu conteúdo. Use Fundo da folha para inserir papel timbrado sem interferir na escrita.</p>
+
 <h:inputHidden id="conteudo" value="#{modeloContratoBean.edicao.conteudo}"/>
 <div class="cf-toolkit" role="toolbar" aria-label="Adicionar elementos"><span class="cf-toolbar-label">Inserir</span>
 <button type="button" data-cf-add="text" title="Adicionar outra caixa de texto"><i class="pi pi-align-left" aria-hidden="true"></i> Caixa de texto</button>
