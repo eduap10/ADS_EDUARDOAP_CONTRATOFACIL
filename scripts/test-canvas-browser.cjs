@@ -2,8 +2,8 @@
 const fs=require("node:fs");
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright-core");
-const script=fs.readFileSync("src/main/webapp/resources/js/canvas-modelo.js","utf8");
-const css=fs.readFileSync("src/main/webapp/resources/css/estilo.css","utf8");
+const script=fs.readFileSync("src/main/webapp/resources/js/canvas-modelo-v2.js","utf8");
+const css=fs.readFileSync("src/main/webapp/resources/css/estilo.css","utf8")+"\n"+fs.readFileSync("src/main/webapp/resources/css/canvas-camadas-v2.css","utf8");
 const ids=["cfX","cfY","cfW","cfH","cfLineOrient","cfLineColor","cfLineWeight",
 "cfTableStyle","cfTableHeader","cfSignRole","cfRemove","cfFront","cfBack",
 "cfRowPlus","cfRowMinus","cfColPlus","cfColMinus","cfTextColor","cfFontSize",

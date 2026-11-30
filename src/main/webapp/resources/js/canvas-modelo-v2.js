@@ -9,6 +9,7 @@ const W=642,H=907,PREFIX="CFCANVAS1\n",MAX=100;
 const $=id=>document.getElementById(id);
 const stage=$("cfCanvas"),hidden=$("form:conteudo");
 if(!stage||!hidden)return;
+stage.dataset.cfEditorBuild="camadas-v2";
 const ajuda=document.querySelector(".cf-editor-help");
 if(ajuda){
  document.addEventListener("pointerdown",e=>{if(ajuda.open&&!ajuda.contains(e.target))ajuda.open=false;});
@@ -199,6 +200,10 @@ function object(tipo,extra={}){
 function applyLayer(el){
  const fundo=el.cf.tipo==="image"&&el.cf.background===true;
  el.classList.toggle("cf-background",fundo);el.tabIndex=fundo?-1:0;
+ // A seleção não altera a profundidade. A ordem dos irmãos é a ordem de pintura.
+ el.style.zIndex=fundo?"0":"1";
+ el.style.pointerEvents=fundo?"none":"";
+ el.querySelectorAll("button").forEach(b=>{b.tabIndex=fundo?-1:0;});
  if(fundo&&!loading)stage.prepend(el);
 }
 function layers(){
@@ -305,7 +310,7 @@ function choose(el){
     .forEach(c=>c.contentEditable="false");
   storedRange=null;
  }
- selected=el;if(selected){
+ selected=el;if(!selected){focusEditable=null;storedRange=null;}if(selected){
   selected.classList.add("cf-selected");
   // Se o foco veio de uma célula específica, não devemos voltar para a primeira.
   // Recalcular a célula em todos os cliques fazia a formatação atingir outro local.
@@ -322,7 +327,11 @@ function toolbar(){
  const inspetor=$("cfInspector"),fundoBotao=$("cfAddBackground");
  if(fundoBotao){
   const imagem=selected?.cf.tipo==="image",bloqueado=imagem&&selected.cf.background;
-  fundoBotao.disabled=!imagem;fundoBotao.setAttribute("aria-pressed",String(Boolean(bloqueado)));
+  // Booleanos HTML dependem da presença do atributo, não do seu valor textual.
+  fundoBotao.toggleAttribute("disabled",!imagem);
+  fundoBotao.disabled=!imagem;
+  fundoBotao.setAttribute("aria-disabled",String(!imagem));
+  fundoBotao.setAttribute("aria-pressed",String(Boolean(bloqueado)));
   const rotulo=fundoBotao.querySelector(".cf-background-label");
   if(rotulo)rotulo.textContent=bloqueado?"Desbloquear fundo":"Bloquear como fundo";
   fundoBotao.title=imagem?(bloqueado?"Desbloquear a imagem selecionada":"Enviar imagem selecionada para trás e bloquear"):"Selecione uma imagem nas camadas";
@@ -414,22 +423,26 @@ window.addEventListener("pointermove",pointerMoved,true);
 window.addEventListener("pointerup",endPointer,true);
 window.addEventListener("pointercancel",endPointer,true);
 window.addEventListener("blur",()=>endPointer());
+// Limpa seleção, edição, alças e cursor sem mudar os objetos.
+function desmarcar(){
+ if(!selected)return;
+ const ativo=document.activeElement;
+ // O change dos campos numéricos precisa ocorrer antes de perder o objeto.
+ if(ativo?.closest("#cfProperties")&&ativo.matches("input,select"))ativo.blur();
+ const sel=window.getSelection();
+ if(sel?.anchorNode&&stage.contains(sel.anchorNode))sel.removeAllRanges();
+ choose(null);canvasFocus=false;
+}
 stage.addEventListener("pointerdown",e=>{
- canvasFocus=true;
  if(e.target!==stage)return;
- if(selected){
-  selected.classList.remove("cf-selected","cf-editing");
-  selected.querySelectorAll('[contenteditable="true"]').forEach(el=>el.contentEditable="false");
- }
- selected=null;focusEditable=null;storedRange=null;toolbar();
- stage.focus({preventScroll:true});
+ desmarcar();canvasFocus=true;stage.focus({preventScroll:true});
 });
 document.addEventListener("pointerdown",e=>{
- if(!stage.contains(e.target)){
-  // A barra pode manter a seleção, mas teclas de remoção não devem afetar o documento
-  // quando o usuário trabalha nos filtros, formulários ou em outros comandos.
-  canvasFocus=false;
- }
+ if(stage.contains(e.target))return;
+ canvasFocus=false;
+ // As ferramentas dependem da seleção, inclusive o intervalo de texto.
+ const controles=".cf-toolbar-sticky,.cf-toolkit,.cf-layer-bar,#cfProperties,#catalogoCampos,.cf-fields-panel,#cfAddImage,#cfAddBackground,#cfImageFile,#cfLayers,#cfUseBackground,#cfFitBackground,[data-cf-add],[data-cf-format],[data-cf-align],[data-cf-list],#modoExemplo,#modoTags,#cfTogglePreview";
+ if(!e.target.closest?.(controles))desmarcar();
 },true);
 stage.addEventListener("dblclick",e=>{
  if(e.target!==stage)return;

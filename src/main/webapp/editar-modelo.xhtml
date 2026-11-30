@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Editor de modelos A4. JSF lê/salva o modelo no servidor; o JavaScript canvas-modelo.js gerencia seleção, texto, objetos e prévia. -->
+<!-- Editor de modelos A4. JSF lê/salva o modelo no servidor; o JavaScript canvas-modelo-v2.js gerencia seleção, texto, objetos e prévia. -->
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html"
       xmlns:f="jakarta.faces.core" xmlns:p="primefaces" xmlns:ui="jakarta.faces.facelets">
 <f:metadata>
@@ -7,7 +7,7 @@
 <f:viewAction action="#{modeloContratoBean.carregarEdicao}"/>
 </f:metadata>
 <h:head><title>ContratoFácil | Editor de modelos</title>
-<h:outputStylesheet library="css" name="estilo.css"/><h:outputScript library="js" name="tema.js"/></h:head>
+<h:outputStylesheet library="css" name="estilo.css"/><h:outputStylesheet library="css" name="canvas-camadas-v2.css"/><h:outputScript library="js" name="tema.js"/></h:head>
 <h:body styleClass="cf-app"><ui:include src="/WEB-INF/fragmentos/navegacao.xhtml"><ui:param name="cfSecao" value="modelos"/></ui:include>
 <main class="pagina-editor-modelo">
 <section class="painel">
@@ -201,7 +201,7 @@ aria-label="Inserir #{tagOpcao.nome}">
 <div class="cf-ribbon-hint">Selecione uma palavra ou trecho para formatar. Sem seleção, a opção se aplica à caixa de texto.</div>
 </div>
 </div>
-<div class="cf-layer-bar"><label for="cfLayers"><i class="pi pi-clone" aria-hidden="true"></i> Camadas</label><select id="cfLayers" aria-label="Selecionar elemento nas camadas"><option value="">Selecionar objeto ou fundo…</option></select><button type="button" id="cfAddBackground" class="cf-secondary cf-background-action" disabled="disabled" aria-pressed="false" title="Selecione uma imagem"><i class="pi pi-lock" aria-hidden="true"></i> <span class="cf-background-label">Bloquear como fundo</span></button>
+<div class="cf-layer-bar"><label for="cfLayers"><i class="pi pi-clone" aria-hidden="true"></i> Camadas</label><select id="cfLayers" aria-label="Selecionar elemento nas camadas"><option value="">Selecionar objeto ou fundo…</option></select><button type="button" id="cfAddBackground" class="cf-secondary cf-background-action" aria-disabled="true" aria-pressed="false" title="Selecione uma imagem"><i class="pi pi-lock" aria-hidden="true"></i> <span class="cf-background-label">Bloquear como fundo</span></button>
 <details id="cfInspector" class="cf-inspector"><summary title="Propriedades do objeto selecionado"><i class="pi pi-sliders-h" aria-hidden="true"></i> Propriedades</summary>
 <div class="cf-inspector-popover"><div id="cfProperties" class="cf-properties" hidden="hidden">
 <div class="cf-props-head"><strong id="cfObjectKind">Objeto selecionado</strong>
@@ -276,5 +276,5 @@ title="Mostra as tags exatamente como serão guardadas no modelo">Ver tags</butt
 </div>
 </h:form>
 </section></main>
-<h:outputScript library="js" name="canvas-modelo.js" target="body"/>
+<h:outputScript library="js" name="canvas-modelo-v2.js" target="body"/>
 </h:body></html>

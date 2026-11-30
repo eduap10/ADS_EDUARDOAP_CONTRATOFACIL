@@ -25,7 +25,7 @@ jobs:
         run: |
           node --check src/main/webapp/resources/js/modelo-editor.js
           node --check src/main/webapp/resources/js/blocos-visuais.js
-          node --check src/main/webapp/resources/js/canvas-modelo.js
+          node --check src/main/webapp/resources/js/canvas-modelo-v2.js
       - name: Testar manipulacao visual do canvas
         run: |
           npm install --no-audit --no-fund --no-save --prefix "$RUNNER_TEMP/cf-test" jsdom@26
