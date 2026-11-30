@@ -385,6 +385,42 @@ const html='<!doctype html><html><head><meta charset="utf-8"><style>'+css+'</sty
   assert.equal(await etiqueta.count(),1,"Limpar formato removeu a tag.");
   assert.equal(await etiqueta.getAttribute("data-cf-tag"),"{{colaborador.nome}}");
   await campos.close();
+  // Reproduz a captura do notebook: uma chave dividida por marcação antiga,
+  // seguida de texto normal. A chave deve voltar a ser uma etiqueta inteira.
+  const regressao=await browser.newPage({viewport:{width:1280,height:1100}});
+  regressao.on("pageerror",e=>failures.push(e.message));
+  const trecho="<p><strong>{{colaborador.</strong><span>nome}}</span> yuoi</p>";
+  await regressao.setContent(initial("CFCANVAS1\nT|35|40|570|220|"+Buffer.from(trecho).toString("base64")+"\n"));
+  const caixaTag=regressao.locator(".cf-texto"),chip=caixaTag.locator(".cf-tag-chip");
+  assert.equal(await chip.count(),1,"Não recuperou tag fragmentada.");
+  assert.equal(await chip.textContent(),"Nome completo");
+  assert.doesNotMatch(await caixaTag.innerText(),/\{\{|colaborador\.nome/);
+  await chip.click();
+  const botao=regressao.locator('[data-cf-format="bold"]');
+  for(let i=0;i<6;i++){
+    const antes=await chip.evaluate(el=>Number(getComputedStyle(el).fontWeight)>=600);
+    await botao.click();
+    assert.equal(await chip.count(),1,"Comando perdeu a etiqueta.");
+    assert.equal(await chip.evaluate(el=>Number(getComputedStyle(el).fontWeight)>=600),!antes,"Negrito não alternou na tag.");
+    assert.equal(await chip.getAttribute("data-cf-tag"),"{{colaborador.nome}}");
+    assert.doesNotMatch(await caixaTag.innerText(),/\{\{|[\uE000-\uF8FF]/);
+  }
+  // A digitação de uma chave conhecida também deve virar campo visual.
+  await caixaTag.evaluate(el=>{el.focus();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);getSelection().removeAllRanges();getSelection().addRange(r);});
+  await regressao.keyboard.insertText(" {{colaborador.nome}}");
+  assert.equal(await chip.count(),2,"Chave digitada não foi reconhecida.");
+  await regressao.keyboard.insertText(" depois");
+  assert.match(await caixaTag.innerText(),/depois/);
+  const salvoTags=await regressao.evaluate(()=>{window.CFCanvas.salvar();return document.getElementById("form:conteudo").value;});
+  const conteudoTags=Buffer.from(salvoTags.split("\n").find(l=>l.startsWith("T|")).split("|")[5],"base64").toString("utf8");
+  assert.equal((conteudoTags.match(/\{\{colaborador.nome\}\}/g)||[]).length,2);
+  assert.doesNotMatch(conteudoTags,/cf-tag-chip|[\uE000-\uF8FF]/);
+  await regressao.waitForTimeout(200);
+  assert.match(await regressao.locator("#previaModelo").getAttribute("srcdoc"),/Ana Silva/);
+  await regressao.setContent(initial(salvoTags));
+  assert.equal(await regressao.locator(".cf-tag-chip").count(),2);
+  await regressao.close();
+  console.log("Tags: recuperação de chave fragmentada, alternância repetida e digitação verificadas.");
   // Reproduz a sobreposição do cabeçalho de ajuda sobre a barra de formatação.
   // Usa o markup XHTML real, CSS e JS de produção, sem depender do Tomcat.
   const xhtml=fs.readFileSync("src/main/webapp/editar-modelo.xhtml","utf8");
