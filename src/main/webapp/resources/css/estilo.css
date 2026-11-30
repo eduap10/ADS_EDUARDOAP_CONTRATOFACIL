@@ -687,3 +687,5 @@ html[data-cf-theme="dark"] .cf-auth .mensagens-acesso{color:#ffaaa5}
 .cf-canvas-stage .cf-canvas-obj.cf-background,.cf-canvas-stage .cf-canvas-obj.cf-background.cf-selected{z-index:0!important;pointer-events:none!important;outline:none!important}
 .cf-canvas-stage .cf-canvas-obj.cf-background *{pointer-events:none!important}
 @media(max-width:640px){.cf-inspector-popover{position:fixed;left:12px;right:12px;top:20vh;width:auto}}
+
+.cf-app .cf-background-action{min-width:172px;justify-content:center}

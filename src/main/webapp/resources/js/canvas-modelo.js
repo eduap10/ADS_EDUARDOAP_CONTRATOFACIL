@@ -1078,7 +1078,7 @@ try{
  $("cfSaveWarning").textContent="Erro ao abrir o conteúdo. O salvamento foi bloqueado para preservar o modelo.";
  window.CFCanvas={salvar:()=>false};return;
 }
-loading=false;markHistory();filterTags();preview();
+loading=false;toolbar();markHistory();filterTags();preview();
 if(!hidden.value.trim()){
  const inicial=stage.querySelector(".cf-obj-text");
  if(inicial)enterEditing(inicial);
