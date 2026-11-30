@@ -660,3 +660,32 @@ html[data-cf-theme="dark"] .cf-auth .mensagens-acesso{color:#ffaaa5}
 .cf-help-popover li{margin:5px 0}
 .cf-help-popover p{color:var(--cf-ui-muted);margin:0}
 @media(max-width:640px){.cf-help-popover{right:auto;left:0}}
+
+/* Inspetor sob demanda: mantém a folha na mesma posição ao selecionar objetos.
+ * O bloqueio é uma ação de camada, separada da importação de arquivos. */
+.cf-app .cf-workspace .cf-layer-bar{position:relative;gap:8px;margin-bottom:10px}
+.cf-app .cf-workspace .cf-layer-bar select{min-width:110px;flex:1 1 150px;width:auto}
+.cf-background-action{white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.cf-app .cf-background-action[aria-pressed="true"]{background:var(--cf-ui-accent);color:#fff;border-color:var(--cf-ui-accent)}
+.cf-background-action:disabled{opacity:.55;cursor:not-allowed}
+.cf-inspector{position:relative}
+.cf-inspector[open]{z-index:65}
+.cf-inspector summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:6px;border:1px solid var(--cf-ui-border);background:var(--cf-ui-input);color:var(--cf-ui-link);font-size:.82rem;white-space:nowrap}
+.cf-inspector summary::-webkit-details-marker{display:none}
+.cf-inspector summary:focus-visible{outline:2px solid var(--cf-ui-link);outline-offset:2px}
+.cf-inspector-popover{position:absolute;right:0;top:calc(100% + 8px);width:min(360px,calc(100vw - 32px));max-height:65vh;overflow:auto;border:1px solid var(--cf-ui-border);border-radius:9px;background:var(--cf-ui-panel);box-shadow:0 8px 26px #0003;padding:12px;color:var(--cf-ui-ink)}
+.cf-app .cf-inspector-popover .cf-properties{position:static;z-index:auto;margin:0;padding:0;border:0;background:transparent}
+.cf-inspector-popover .cf-props-head{gap:5px;flex-wrap:wrap;padding-bottom:9px;border-bottom:1px solid var(--cf-ui-border)}
+.cf-inspector-popover .cf-props-head strong{flex-basis:100%;margin:0 0 4px}
+.cf-inspector-popover .cf-props-row{gap:8px;margin:9px 0}
+.cf-inspector-popover .cf-props-row:not([data-cf-panel]){display:grid;grid-template-columns:1fr 1fr}
+.cf-inspector-popover .cf-props-row:not([data-cf-panel]) label{display:flex;flex-direction:column;gap:4px;margin:0}
+.cf-inspector-popover .cf-props-row:not([data-cf-panel]) input{width:100%;max-width:100%}
+.cf-app .cf-inspector-popover .cf-check{color:var(--cf-ui-ink);display:flex;align-items:center;gap:6px}
+.cf-inspector-popover .cf-properties[hidden]+.cf-properties-empty{display:block;height:auto;border:0;padding:5px;background:transparent;color:var(--cf-ui-muted)}
+/* O fundo bloqueado nunca fica acima de um texto, mesmo quando selecionado pela lista. */
+.cf-canvas-stage .cf-canvas-obj.cf-background,.cf-canvas-stage .cf-canvas-obj.cf-background.cf-selected{z-index:0!important;pointer-events:none!important;outline:none!important}
+.cf-canvas-stage .cf-canvas-obj.cf-background *{pointer-events:none!important}
+@media(max-width:640px){.cf-inspector-popover{position:fixed;left:12px;right:12px;top:20vh;width:auto}}
+
+.cf-app .cf-background-action{min-width:172px;justify-content:center}

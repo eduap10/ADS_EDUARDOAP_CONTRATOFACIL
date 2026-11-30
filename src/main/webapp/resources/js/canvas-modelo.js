@@ -319,6 +319,15 @@ function choose(el){
 }
 function toolbar(){
  layers();
+ const inspetor=$("cfInspector"),fundoBotao=$("cfAddBackground");
+ if(fundoBotao){
+  const imagem=selected?.cf.tipo==="image",bloqueado=imagem&&selected.cf.background;
+  fundoBotao.disabled=!imagem;fundoBotao.setAttribute("aria-pressed",String(Boolean(bloqueado)));
+  const rotulo=fundoBotao.querySelector(".cf-background-label");
+  if(rotulo)rotulo.textContent=bloqueado?"Desbloquear fundo":"Bloquear como fundo";
+  fundoBotao.title=imagem?(bloqueado?"Desbloquear a imagem selecionada":"Enviar imagem selecionada para trás e bloquear"):"Selecione uma imagem nas camadas";
+ }
+ if(inspetor&&!selected)inspetor.open=false;
  $("cfProperties").hidden=!selected;if(!selected)return;
  const s=selected.cf;
  $("cfObjectKind").textContent={text:"Texto",line:"Linha",table:"Tabela",sign:"Assinatura",image:"Imagem"}[s.tipo];
@@ -447,11 +456,19 @@ $("cfFront").addEventListener("click",()=>{if(selected&&!selected.cf.background)
   if(e.target.value===""){choose(null);focusEditable=null;storedRange=null;return;}
   const el=stage.children[Number(e.target.value)];if(el)choose(el);
  });
- $("cfUseBackground")?.addEventListener("change",e=>{
+ // A ação de fundo atua apenas sobre a imagem existente, nunca importa outra.
+ function definirFundo(bloquear){
   if(selected?.cf.tipo!=="image")return;
-  selected.cf.background=e.target.checked;
+  selected.cf.background=Boolean(bloquear);
   applyLayer(selected);toolbar();updatePreview();markHistory();
- });
+ }
+ $("cfUseBackground")?.addEventListener("change",e=>definirFundo(e.target.checked));
+ $("cfAddBackground")?.addEventListener("click",()=>definirFundo(!selected?.cf.background));
+ const inspetor=$("cfInspector");
+ if(inspetor){
+  document.addEventListener("pointerdown",e=>{if(inspetor.open&&!inspetor.contains(e.target))inspetor.open=false;});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&inspetor.open){inspetor.open=false;inspetor.querySelector("summary").focus();}});
+ }
  $("cfFitBackground")?.addEventListener("click",()=>{
   if(!selected?.cf.background)return;
   Object.assign(selected.cf,{x:0,y:0,w:W,h:H});rect(selected,selected.cf);
@@ -557,11 +574,9 @@ stage.addEventListener("beforeinput",e=>{
   e.preventDefault();restoreHistory(e.inputType==="historyUndo"?-1:1);
  }
 });
-let inserirFundo=false;
- $("cfAddImage")?.addEventListener("click",()=>{inserirFundo=false;$("cfImageFile")?.click();});
- $("cfAddBackground")?.addEventListener("click",()=>{inserirFundo=true;$("cfImageFile")?.click();});
-$("cfImageFile")?.addEventListener("change",async e=>{
- const file=e.target.files?.[0],background=inserirFundo;e.target.value="";inserirFundo=false;
+$("cfAddImage")?.addEventListener("click",()=>$("cfImageFile")?.click());
+ $("cfImageFile")?.addEventListener("change",async e=>{
+ const file=e.target.files?.[0];e.target.value="";
  if(!file)return;
  if(!["image/png","image/jpeg"].includes(file.type)||file.size>8_000_000){
    alert("Selecione PNG ou JPEG de até 8 MB.");return;
@@ -590,7 +605,7 @@ $("cfImageFile")?.addEventListener("change",async e=>{
    if(result.length>350000)throw new Error("Reduza a resolução da imagem.");
    const factor=340/Math.max(img.naturalWidth,img.naturalHeight);
    const w=clamp(img.naturalWidth*factor,60,420),h=clamp(img.naturalHeight*factor,40,420);
-   add(object("image",background?{x:0,y:0,w:W,h:H,src:result,background:true}:{x:60,y:110,w,h,src:result}));
+   add(object("image",{x:60,y:110,w,h,src:result}));
  }catch(err){alert("Falha ao inserir imagem: "+err.message);}
 });
 
@@ -1063,7 +1078,7 @@ try{
  $("cfSaveWarning").textContent="Erro ao abrir o conteúdo. O salvamento foi bloqueado para preservar o modelo.";
  window.CFCanvas={salvar:()=>false};return;
 }
-loading=false;markHistory();filterTags();preview();
+loading=false;toolbar();markHistory();filterTags();preview();
 if(!hidden.value.trim()){
  const inicial=stage.querySelector(".cf-obj-text");
  if(inicial)enterEditing(inicial);

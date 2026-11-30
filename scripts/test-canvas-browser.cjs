@@ -234,13 +234,28 @@ const html='<!doctype html><html><head><meta charset="utf-8"><style>'+css+'</sty
   // que cobre a folha. Testamos a camada, o clique, a reabertura e o desbloqueio.
   const png="iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGPkCtjCwMDAxMDAwMDAAAAMKAESBnDZDAAAAABJRU5ErkJggg==";
   const txt=Buffer.from("<p>Contrato sobre fundo</p>").toString("base64");
-  const raw="CFCANVAS1\nT|35|40|530|130|"+txt+"\nI|0|0|642|907|image/png|"+png+"|fundo\n";
+  // Imagem comum já inserida: o bloqueio deve operar no objeto existente.
+  const raw="CFCANVAS1\nT|35|40|530|130|"+txt+"\nI|0|0|642|907|image/png|"+png+"\n";
   const initial=raw=>html.replace("<script>","<script>document.getElementById('form:conteudo').value="+JSON.stringify(raw)+";");
   const folha=await browser.newPage({viewport:{width:1280,height:1100}});
   folha.on("pageerror",e=>failures.push(e.message));
   await folha.setContent(initial(raw));
+  const imagem=folha.locator(".cf-obj-image");
+  const botaoFundo=folha.locator("#cfAddBackground");
+  assert.equal(await botaoFundo.isDisabled(),true);
+  await imagem.click({position:{x:600,y:400}});
+  assert.equal(await botaoFundo.isDisabled(),false);
+  let abriuArquivo=false;
+  folha.on("filechooser",()=>{abriuArquivo=true;});
+  const geometria=await imagem.evaluate(el=>[el.cf.x,el.cf.y,el.cf.w,el.cf.h]);
+  await botaoFundo.click();
+  assert.equal(abriuArquivo,false,"Bloqueio abriu seletor de imagem.");
   const fundo=folha.locator(".cf-background");
   assert.equal(await fundo.count(),1);
+  assert.equal(await imagem.count(),1);
+  assert.equal(await botaoFundo.getAttribute("aria-pressed"),"true");
+  assert.deepEqual(await fundo.evaluate(el=>[el.cf.x,el.cf.y,el.cf.w,el.cf.h]),geometria);
+  assert.equal(await fundo.locator(".cf-resize-handle").first().isVisible(),false);
   assert.equal(await fundo.evaluate(el=>getComputedStyle(el).pointerEvents),"none");
   const caixa=folha.locator(".cf-obj-text").first();
   assert(Number(await caixa.evaluate(el=>getComputedStyle(el).zIndex))>Number(await fundo.evaluate(el=>getComputedStyle(el).zIndex)));
@@ -257,10 +272,10 @@ const html='<!doctype html><html><head><meta charset="utf-8"><style>'+css+'</sty
   await folha.locator("#cfLayers").selectOption(indice);
   assert.equal(await folha.locator("#cfUseBackground").isChecked(),true);
   assert.equal(await folha.locator("#cfX").isDisabled(),true);
-  await folha.locator("#cfUseBackground").uncheck();
+  await botaoFundo.click();
   assert.equal(await folha.locator(".cf-background").count(),0);
   assert.equal(await folha.locator("#cfX").isDisabled(),false);
-  await folha.locator("#cfUseBackground").check();
+  await botaoFundo.click();
   await folha.locator("#cfFitBackground").click();
   assert.deepEqual(await folha.locator(".cf-background").evaluate(el=>[el.cf.x,el.cf.y,el.cf.w,el.cf.h]),[0,0,642,907]);
   const salvo=await folha.evaluate(()=>{window.CFCanvas.salvar();return document.getElementById("form:conteudo").value;});
@@ -421,6 +436,36 @@ const html='<!doctype html><html><head><meta charset="utf-8"><style>'+css+'</sty
   assert.equal(await regressao.locator(".cf-tag-chip").count(),2);
   await regressao.close();
   console.log("Tags: recuperação de chave fragmentada, alternância repetida e digitação verificadas.");
+  // Inspetor real do XHTML, sem o espaço reservado do layout anterior.
+  const editorXhtml=fs.readFileSync("src/main/webapp/editar-modelo.xhtml","utf8");
+  const camadaMarkup=editorXhtml.match(/<div class="cf-layer-bar">[\s\S]*?<\/details><\/div>/)[0];
+  const propIds=["cfX","cfY","cfW","cfH","cfLineOrient","cfLineColor","cfLineWeight","cfTableStyle","cfTableHeader","cfSignRole","cfRemove","cfFront","cfBack","cfRowPlus","cfRowMinus","cfColPlus","cfColMinus"];
+  let inspectorHtml=initial(raw);
+  for(const id of propIds)inspectorHtml=inspectorHtml.replace('<input id="'+id+'" value="11">',"");
+  inspectorHtml=inspectorHtml.replace(/<div class="cf-property-slot">[\s\S]*?<div class="cf-properties-empty">Selecione um objeto<\/div><\/div>/,camadaMarkup);
+  inspectorHtml=inspectorHtml.replace('<button id="cfAddBackground">Fundo</button>',"").replace('<select id="cfLayers"></select><input id="cfUseBackground" type="checkbox"><button id="cfFitBackground">Ajustar fundo</button>',"");
+  inspectorHtml=inspectorHtml.replace("<body>",'<body class="cf-app"><div class="cf-workspace">').replace("</body>","</div></body>");
+  const painel=await browser.newPage({viewport:{width:1440,height:1100}});
+  painel.on("pageerror",e=>failures.push(e.message));
+  await painel.setContent(inspectorHtml);
+  await painel.locator("#cfLayers").selectOption("1");
+  const paginaAntes=await painel.locator("#cfCanvas").boundingBox();
+  const inspector=painel.locator("#cfInspector");
+  await inspector.locator("summary").click();
+  assert.equal(await inspector.getAttribute("open"),"");
+  assert.deepEqual(await painel.locator("#cfCanvas").boundingBox(),paginaAntes,"Inspetor deslocou a folha.");
+  assert.equal(await painel.locator("#cfObjectKind").textContent(),"Imagem");
+  await painel.locator("#cfX").fill("12");await painel.locator("#cfX").press("Tab");
+  // Imagem do teste já ocupa a folha inteira, portanto X é limitado a zero.
+  assert.equal(await painel.locator(".cf-obj-image").evaluate(el=>el.cf.x),0);
+  await painel.keyboard.press("Escape");assert.equal(await inspector.getAttribute("open"),null);
+  await painel.locator("#cfAddBackground").click();
+  assert.equal(await painel.locator(".cf-background").count(),1);
+  await inspector.locator("summary").click();
+  assert.equal(await painel.locator("#cfX").isDisabled(),true);
+  await painel.mouse.click(5,5);assert.equal(await inspector.getAttribute("open"),null);
+  await painel.close();
+  console.log("Inspetor: propriedades sob demanda sem deslocamento da folha.");
   // Reproduz a sobreposição do cabeçalho de ajuda sobre a barra de formatação.
   // Usa o markup XHTML real, CSS e JS de produção, sem depender do Tomcat.
   const xhtml=fs.readFileSync("src/main/webapp/editar-modelo.xhtml","utf8");

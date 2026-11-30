@@ -128,7 +128,7 @@ aria-label="Inserir #{tagOpcao.nome}">
 <button type="button" data-cf-add="table" title="Adicionar tabela editável"><i class="pi pi-table" aria-hidden="true"></i> Tabela</button>
 <button type="button" data-cf-add="sign" title="Adicionar linha de assinatura"><i class="pi pi-pencil" aria-hidden="true"></i> Assinatura</button>
 <button type="button" id="cfAddImage" title="Inserir imagem do computador, como logotipo, carimbo ou ilustração"><i class="pi pi-image" aria-hidden="true"></i> Imagem</button>
-<button type="button" id="cfAddBackground" title="Inserir imagem atrás de todos os elementos, protegida contra movimentos acidentais"><i class="pi pi-lock" aria-hidden="true"></i> Fundo da folha</button>
+
 <input id="cfImageFile" type="file" accept="image/png,image/jpeg" style="display:none" aria-label="Selecionar imagem PNG ou JPEG"/>
 </div>
 <div class="cf-toolbar-sticky">
@@ -201,8 +201,9 @@ aria-label="Inserir #{tagOpcao.nome}">
 <div class="cf-ribbon-hint">Selecione uma palavra ou trecho para formatar. Sem seleção, a opção se aplica à caixa de texto.</div>
 </div>
 </div>
-<div class="cf-layer-bar"><label for="cfLayers"><i class="pi pi-clone" aria-hidden="true"></i> Camadas</label><select id="cfLayers" aria-label="Selecionar elemento nas camadas"><option value="">Selecionar objeto ou fundo…</option></select><span>Fundos ficam protegidos durante a escrita.</span></div>
-<div class="cf-property-slot"><div id="cfProperties" class="cf-properties" hidden="hidden">
+<div class="cf-layer-bar"><label for="cfLayers"><i class="pi pi-clone" aria-hidden="true"></i> Camadas</label><select id="cfLayers" aria-label="Selecionar elemento nas camadas"><option value="">Selecionar objeto ou fundo…</option></select><button type="button" id="cfAddBackground" class="cf-secondary cf-background-action" disabled="disabled" aria-pressed="false" title="Selecione uma imagem"><i class="pi pi-lock" aria-hidden="true"></i> <span class="cf-background-label">Bloquear como fundo</span></button>
+<details id="cfInspector" class="cf-inspector"><summary title="Propriedades do objeto selecionado"><i class="pi pi-sliders-h" aria-hidden="true"></i> Propriedades</summary>
+<div class="cf-inspector-popover"><div id="cfProperties" class="cf-properties" hidden="hidden">
 <div class="cf-props-head"><strong id="cfObjectKind">Objeto selecionado</strong>
 <button type="button" id="cfRemove" title="Excluir objeto selecionado">Excluir</button>
 <button type="button" id="cfFront" title="Trazer para frente">Trazer à frente</button>
@@ -217,7 +218,7 @@ aria-label="Inserir #{tagOpcao.nome}">
 <div class="cf-props-row" data-cf-panel="image" hidden="hidden">
 <label class="cf-check"><input type="checkbox" id="cfUseBackground"/> Usar como fundo (bloqueado)</label>
 <button type="button" id="cfFitBackground">Ajustar à folha</button>
-<span class="subtitulo">Para mover ou redimensionar, desmarque a opção de fundo. Selecione novamente pelo menu Camadas.</span>
+<span class="subtitulo">Selecione o fundo pelo menu Camadas para desbloquear.</span>
 </div>
 <div class="cf-props-row" data-cf-panel="line" hidden="hidden">
 <label for="cfLineOrient">Orientação <select id="cfLineOrient">
@@ -244,7 +245,7 @@ aria-label="Inserir #{tagOpcao.nome}">
 <option value="outro">Outro participante</option></select></label>
 <span class="subtitulo">O nome será informado na emissão, abaixo da linha.</span>
 </div>
-</div><div class="cf-properties-empty"><i class="pi pi-sliders-h" aria-hidden="true"></i> Selecione um objeto na folha ou pelo menu Camadas para ajustar suas propriedades.</div></div>
+</div><div class="cf-properties-empty">Selecione um objeto para consultar suas propriedades.</div></div></details></div>
 
 <div class="cf-page-label"><span><i class="pi pi-file" aria-hidden="true"></i> Página 1</span><span>Formato A4 · 210 × 297 mm</span></div>
 <div class="cf-stage-scroll">
