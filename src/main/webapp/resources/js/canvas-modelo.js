@@ -108,6 +108,7 @@ function dec(txt){return new TextDecoder().decode(Uint8Array.from(atob(txt),c=>c
   r.setStart(...inicio);r.setEnd(...fim);return r;
  }
  let formatandoTags=false;
+ const historicoTags=new WeakSet();
  // Cada campo ocupa um único caractere temporário, impossível de fragmentar
  // por uma seleção parcial. A chave nunca é exposta ao execCommand.
  function formatarSelecao(edit,r,acao){
@@ -121,6 +122,7 @@ function dec(txt){return new TextDecoder().decode(Uint8Array.from(atob(txt),c=>c
    if(codigo>0xF8FF){console.warn("Limite de marcadores de formatação.");return;}
    const marca=String.fromCharCode(codigo++);marcadores.set(marca,chip.dataset.cfTag);
   }
+  historicoTags.add(edit);markHistory();
   formatandoTags=true;
   try{
    chips.forEach((chip,i)=>chip.replaceWith(document.createTextNode(Array.from(marcadores.keys())[i])));
@@ -518,6 +520,13 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"&&selected?.classList.contains("cf-editing")){
    e.preventDefault();exitEditing();return;
  }
+ // A pilha nativa do navegador pode restaurar um marcador transitório
+ // de um execCommand. Em edições com tags usamos o histórico do documento.
+ const edit=active?.closest?.(".cf-texto,.cf-edit-table td,.cf-edit-table th");
+ if(edit&&selected?.classList.contains("cf-editing")&&(historicoTags.has(edit)||edit.querySelector(".cf-tag-chip"))
+     &&(e.ctrlKey||e.metaKey)&&["z","y"].includes(e.key.toLowerCase())){
+  e.preventDefault();restoreHistory(e.key.toLowerCase()==="z"&&!e.shiftKey?-1:1);return;
+ }
  // Nunca interceptar Delete/backspace enquanto digita.
  if(selected?.classList.contains("cf-editing")||editingTarget)return;
  const mod=e.ctrlKey||e.metaKey;
@@ -541,6 +550,13 @@ document.addEventListener("keydown",e=>{
  }
 });
 
+stage.addEventListener("beforeinput",e=>{
+ const edit=e.target.closest?.(".cf-texto,.cf-edit-table td,.cf-edit-table th");
+ if(!edit||!(historicoTags.has(edit)||edit.querySelector(".cf-tag-chip")))return;
+ if(e.inputType==="historyUndo"||e.inputType==="historyRedo"){
+  e.preventDefault();restoreHistory(e.inputType==="historyUndo"?-1:1);
+ }
+});
 let inserirFundo=false;
  $("cfAddImage")?.addEventListener("click",()=>{inserirFundo=false;$("cfImageFile")?.click();});
  $("cfAddBackground")?.addEventListener("click",()=>{inserirFundo=true;$("cfImageFile")?.click();});
