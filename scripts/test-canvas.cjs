@@ -118,7 +118,7 @@ assert.equal(item.cf.w,priorWidth-15);
 const editor=doc.querySelector(".cf-obj-text .cf-texto");
 editor.focus();
 doc.querySelector(".botao-campo").click();
-assert.ok(editor.textContent.includes("{{colaborador.nome}}"),"Inserção de tags no texto visual falhou");
+assert.ok(editor.querySelector('.cf-tag-chip[data-cf-tag="{{colaborador.nome}}"]'),"Inserção de tags no texto visual falhou");
 // Estilo aplicado apenas à seleção, não a todo o documento.
 const paragraph=editor.querySelector("p");
 const textNode=paragraph.firstChild;

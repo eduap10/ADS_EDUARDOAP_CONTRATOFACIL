@@ -329,7 +329,7 @@ const html='<!doctype html><html><head><meta charset="utf-8"><style>'+css+'</sty
   await arrastarCampo(nome,edit,{x:90,y:25});
   assert.equal(await edit.locator(".cf-tag-chip").count(),1);
   assert.equal(await edit.locator(".cf-tag-chip").getAttribute("data-label"),"Nome completo");
-  assert.equal(await edit.locator(".cf-tag-key").textContent(),"{{colaborador.nome}}");
+  assert.equal(await edit.locator(".cf-tag-chip").getAttribute("data-cf-tag"),"{{colaborador.nome}}");
   const extra=campos.locator('.botao-campo[data-tag="{{personalizada.teste}}"]');
   await arrastarCampo(extra,campos.locator("#cfCanvas"),{x:180,y:440});
   assert.equal(await campos.locator(".cf-obj-text").count(),2);
@@ -346,6 +346,44 @@ const html='<!doctype html><html><head><meta charset="utf-8"><style>'+css+'</sty
   assert.match(previa,/Ana Silva/);assert.match(previa,/Valor especial/);
   await campos.setContent(initial(registro));
   assert.equal(await campos.locator(".cf-tag-chip").count(),3);
+  // Seleção de uma etiqueta real por clique: deve manter a chave e o estilo.
+  const primeira=campos.locator(".cf-obj-text .cf-texto").first();
+  await primeira.dblclick({position:{x:35,y:20}});
+  const etiqueta=primeira.locator(".cf-tag-chip").first();
+  await etiqueta.click();
+  assert.equal(await campos.evaluate(()=>getSelection().getRangeAt(0).cloneContents().querySelector(".cf-tag-chip")?.dataset.cfTag),"{{colaborador.nome}}","Clique não selecionou o campo inteiro.");
+  await campos.locator("#cfFontFamily").selectOption("Georgia");
+  await campos.locator("#cfFontSize").fill("18");
+  await campos.locator("#cfFontSize").press("Tab");
+  await campos.locator("#cfTextColor").fill("#336699");
+  await campos.locator("#cfTextColor").press("Tab");
+  await campos.locator("#cfHighlightColor").fill("#ffee00");
+  await campos.locator("#cfHighlightColor").press("Tab");
+  for(const comando of ["bold","italic","underline","strikeThrough"]){
+    await campos.locator('[data-cf-format="'+comando+'"]').click();
+  }
+  const visual=await etiqueta.evaluate(el=>{
+    const s=getComputedStyle(el);return {font:s.fontFamily,size:s.fontSize,color:s.color,bold:s.fontWeight,italic:s.fontStyle};
+  });
+  assert.match(visual.font,/Georgia/);assert.equal(visual.size,"24px");
+  assert.equal(visual.color,"rgb(51, 102, 153)");assert.equal(visual.bold,"700");assert.equal(visual.italic,"italic");
+  const formatado=await campos.evaluate(()=>{window.CFCanvas.salvar();return document.getElementById("form:conteudo").value;});
+  const primeiroHtml=Buffer.from(formatado.split("\n").find(l=>l.startsWith("T|")).split("|")[5],"base64").toString("utf8");
+  assert.match(primeiroHtml,/\{\{colaborador.nome\}\}/);assert.match(primeiroHtml,/font-family:\s*Georgia/i);
+  assert.match(primeiroHtml,/font-size:\s*18pt/i);assert.match(primeiroHtml,/background-color:/i);
+  assert.doesNotMatch(primeiroHtml,/cf-tag-chip|data-cf-tag/);
+  await campos.waitForTimeout(200);
+  assert.match(await campos.locator("#previaModelo").getAttribute("srcdoc"),/Ana Silva/);
+  await campos.setContent(initial(formatado));
+  assert.match(await campos.locator(".cf-tag-chip").first().evaluate(el=>getComputedStyle(el).fontFamily),/Georgia/);
+  // Formatar texto + campo de uma vez. O campo deve continuar inteiro e dinâmico.
+  await primeira.dblclick({position:{x:35,y:20}});
+  await primeira.evaluate(el=>{el.focus();const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);el.dispatchEvent(new MouseEvent("mouseup",{bubbles:true}));});
+  await campos.locator("#cfFontFamily").selectOption("Arial");
+  assert.match(await etiqueta.evaluate(el=>getComputedStyle(el).fontFamily),/Arial/);
+  await campos.locator("#cfFormatReset").click();
+  assert.equal(await etiqueta.count(),1,"Limpar formato removeu a tag.");
+  assert.equal(await etiqueta.getAttribute("data-cf-tag"),"{{colaborador.nome}}");
   await campos.close();
   console.log("Campos: arrastar, clique, etiquetas, prévia e reabertura aprovados.");
   assert.equal(failures.length,0,failures.join("; "));
