@@ -11,14 +11,16 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
  const erros=[];
  page.on("pageerror",e=>erros.push(e.message));
  try{
-  await page.goto(base+"primeiro-acesso.xhtml");
+  const inicial=await page.goto(base+"primeiro-acesso.xhtml");
+  assert.equal(inicial.status(),200,"Primeiro acesso: "+page.url());
+  console.log("Primeiro acesso:",page.url(),await page.locator("input").evaluateAll(els=>els.map(e=>({id:e.id,name:e.name,type:e.type}))));
   const senha="CiSomenteTeste2026";
-  await page.locator('input[name="formInicial:login"]').fill("ci_editor");
+  await page.getByPlaceholder("Informe seu usuário").fill("ci_editor");
   await page.locator('input[type=password]').nth(0).fill(senha);
   await page.locator('input[type=password]').nth(1).fill(senha);
   await page.getByRole("button",{name:"Criar administrador"}).click();
   await page.waitForURL("**/login.xhtml");
-  await page.locator('input[name="formLogin:login"]').fill("ci_editor");
+  await page.getByPlaceholder("Informe seu usuário").fill("ci_editor");
   await page.locator('input[type=password]').fill(senha);
   await page.getByRole("button",{name:"Entrar",exact:true}).click();
   await page.waitForURL("**/index.xhtml");
@@ -64,5 +66,9 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
   assert.match(conteudo,/\|fundo\n/);
   assert.equal(erros.length,0,erros.join("; "));
   console.log("Tomcat/JSF real: primeiro acesso, login, upload, propriedades, fundo, escrita e desseleção aprovados.");
+ }catch(e){
+  console.error("Página em falha:",page.url(),(await page.locator("body").innerText()).slice(0,1500));
+  console.error("Campos:",await page.locator("input").evaluateAll(els=>els.map(e=>({id:e.id,name:e.name,type:e.type}))));
+  throw e;
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
