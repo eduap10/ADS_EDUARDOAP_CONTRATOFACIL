@@ -32,7 +32,7 @@ class FluxoVisualTest {
         xhtmlValido("editar-modelo.xhtml");
         String editor = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/webapp/editar-modelo.xhtml"));
-        assertTrue(editor.contains("canvas-modelo-v2.js"));
+        assertTrue(editor.contains("canvas-modelo-previa-v3.js"));
         assertTrue(editor.contains("cfCanvas"));
         assertTrue(editor.contains("cf-fields-panel"));
         assertTrue(editor.contains("draggable=\"true\""));

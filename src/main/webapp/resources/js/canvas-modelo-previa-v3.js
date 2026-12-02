@@ -9,7 +9,7 @@ const W=642,H=907,PREFIX="CFCANVAS1\n",MAX=100;
 const $=id=>document.getElementById(id);
 const stage=$("cfCanvas"),hidden=$("form:conteudo");
 if(!stage||!hidden)return;
-stage.dataset.cfEditorBuild="camadas-v2";
+stage.dataset.cfEditorBuild="previa-v3";
 const ajuda=document.querySelector(".cf-editor-help");
 if(ajuda){
  document.addEventListener("pointerdown",e=>{if(ajuda.open&&!ajuda.contains(e.target))ajuda.open=false;});
@@ -1007,7 +1007,12 @@ function serialize(){
 }
 let modoReal=false,versaoPrevia=0,consultaPendente=false;
 const pessoaPrevia=$("cfPessoaPrevia");
-if(pessoaPrevia)examplesOn=false;
+if(pessoaPrevia){
+ examplesOn=false;
+ // Sincroniza a aparência inicial, inclusive após navegação com cache.
+ $("modoExemplo").classList.remove("ativo");$("modoExemplo").setAttribute("aria-pressed","false");
+ $("modoTags").classList.add("ativo");$("modoTags").setAttribute("aria-pressed","true");
+}
 function mostrarEstadoPrevia(texto){if($("avisoPrevia"))$("avisoPrevia").textContent=texto;}
 function folhaReal(html){
  // O HTML é gerado e sanitizado no servidor. O iframe continua isolado.

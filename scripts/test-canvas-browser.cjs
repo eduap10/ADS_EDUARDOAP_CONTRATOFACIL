@@ -2,7 +2,7 @@
 const fs=require("node:fs");
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright-core");
-const script=fs.readFileSync("src/main/webapp/resources/js/canvas-modelo-v2.js","utf8");
+const script=fs.readFileSync("src/main/webapp/resources/js/canvas-modelo-previa-v3.js","utf8");
 const css=fs.readFileSync("src/main/webapp/resources/css/estilo.css","utf8")+"\n"+fs.readFileSync("src/main/webapp/resources/css/canvas-camadas-v2.css","utf8");
 const ids=["cfX","cfY","cfW","cfH","cfLineOrient","cfLineColor","cfLineWeight",
 "cfTableStyle","cfTableHeader","cfSignRole","cfRemove","cfFront","cfBack",
@@ -503,7 +503,7 @@ const html='<!doctype html><html><head><meta charset="utf-8"><style>'+css+'</sty
   await painel.locator("#cfImageFile").setInputFiles({name:"papel-timbrado.png",mimeType:"image/png",buffer:Buffer.from(bytes,"base64")});
   await painel.waitForFunction(n=>document.querySelectorAll(".cf-obj-image").length===n+1,antesUpload);
   const importada=painel.locator(".cf-obj-image").last(),bloquear=painel.locator("#cfAddBackground");
-  assert.equal(await painel.locator("#cfCanvas").getAttribute("data-cf-editor-build"),"camadas-v2");
+  assert.equal(await painel.locator("#cfCanvas").getAttribute("data-cf-editor-build"),"previa-v3");
   assert.equal(await importada.evaluate(el=>el.classList.contains("cf-selected")),true);
   assert.equal(await bloquear.isEnabled(),true,"Imagem importada deixou o botão de bloqueio indisponível.");
   assert.equal(await bloquear.getAttribute("aria-disabled"),"false");

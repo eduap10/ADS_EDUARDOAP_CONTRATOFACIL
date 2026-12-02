@@ -63,8 +63,14 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
   }
   console.log("Calendários: seleção direta de ano e digitação em nascimento e admissão.");
   await page.goto(base+"editar-modelo.xhtml");
-  await page.waitForFunction(()=>window.CFCanvas&&document.getElementById("cfCanvas")?.dataset.cfEditorBuild==="camadas-v2");
-  assert(await page.locator('script[src*="canvas-modelo-v2.js"]').count(),"WAR não serviu o JS versionado.");
+  await page.waitForFunction(()=>window.CFCanvas&&document.getElementById("cfCanvas")?.dataset.cfEditorBuild==="previa-v3");
+  assert(await page.locator('script[src*="canvas-modelo-previa-v3.js"]').count(),"WAR não serviu o JS versionado.");
+  assert.equal(await page.locator("#modoTags").getAttribute("aria-pressed"),"true");
+  assert.equal(await page.locator("#modoExemplo").getAttribute("aria-pressed"),"false");
+  await page.locator("#modoReal").click();
+  assert(await page.locator("#cfPessoaPrevia").isVisible(),"Botão não revelou o seletor real.");
+  assert.equal(await page.locator("#modoReal").getAttribute("aria-pressed"),"true");
+  await page.locator("#modoTags").click();
   const fundo=page.locator("#cfAddBackground"),imagem=page.locator(".cf-obj-image");
   assert(await fundo.isDisabled());
   const png=await page.evaluate(()=>{
