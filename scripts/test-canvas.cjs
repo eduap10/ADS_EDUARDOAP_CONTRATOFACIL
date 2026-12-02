@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {JSDOM}=require("jsdom");
-const code=fs.readFileSync("src/main/webapp/resources/js/canvas-modelo-v2.js","utf8");
+const code=fs.readFileSync("src/main/webapp/resources/js/canvas-modelo-previa-v3.js","utf8");
 const labels=["cfX","cfY","cfW","cfH","cfLineOrient","cfLineColor","cfLineWeight",
  "cfTableStyle","cfTableHeader","cfSignRole","cfRemove","cfFront","cfBack",
  "cfRowPlus","cfRowMinus","cfColPlus","cfColMinus","cfTextColor","cfFontSize",

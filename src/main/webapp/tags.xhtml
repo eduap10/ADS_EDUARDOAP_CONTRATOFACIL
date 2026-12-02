@@ -12,7 +12,7 @@ xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
 </div>
 <div class="dois-paineis">
 <h:form id="listaTags">
-<p:messages id="avisos" />
+
 <p:dataTable id="tabela" value="#{tagPersonalizadaBean.lista}" var="item" paginator="true"
  rows="10" emptyMessage="Nenhuma tag cadastrada." reflow="true">
 <p:column headerText="Campo"><h:outputText value="#{item.nome}"/></p:column>
@@ -27,7 +27,7 @@ xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
 </p:dataTable>
 </h:form>
 <h:form id="formTag">
-<p:messages id="avisos"/>
+<p:growl id="avisos" showSummary="true" showDetail="true" skipDetailIfEqualsSummary="true" life="6500" sticky="false" redisplay="false"><p:autoUpdate/></p:growl>
 <p:outputPanel id="camposTag" layout="block" styleClass="painel-edicao-leve">
 <div class="titulo"><h3>#{tagPersonalizadaBean.edicao.id == null ? 'Nova tag' : 'Editar tag'}</h3>
 <p:commandButton icon="pi pi-plus" title="Nova tag" ariaLabel="Nova tag"

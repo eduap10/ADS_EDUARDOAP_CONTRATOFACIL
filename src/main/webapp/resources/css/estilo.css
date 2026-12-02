@@ -689,3 +689,108 @@ html[data-cf-theme="dark"] .cf-auth .mensagens-acesso{color:#ffaaa5}
 @media(max-width:640px){.cf-inspector-popover{position:fixed;left:12px;right:12px;top:20vh;width:auto}}
 
 .cf-app .cf-background-action{min-width:172px;justify-content:center}
+
+/* Acabamento dos controles nativos PrimeFaces, sem alterar a folha impressa. */
+.cf-app .ui-autocomplete.cf-assinante{display:flex!important;align-items:stretch;width:100%;min-width:0}
+.cf-app .ui-autocomplete.cf-assinante input{flex:1 1 0;min-width:0;width:0!important;border-radius:6px 0 0 6px!important}
+.cf-app .ui-autocomplete.cf-assinante .ui-autocomplete-dropdown{flex:0 0 42px;width:42px!important;min-width:42px!important;max-width:42px;margin:0!important;padding:0!important;border-radius:0 6px 6px 0!important;background:var(--cf-ui-input)!important;color:var(--cf-ui-link)!important;border-color:var(--cf-ui-border)!important}
+.ui-datepicker-panel .ui-datepicker-header select,.ui-datepicker-panel .ui-datepicker-header input,.ui-datepicker .ui-datepicker-header select,.ui-datepicker .ui-datepicker-header input{background:var(--cf-ui-input)!important;color:var(--cf-ui-ink)!important;border-color:var(--cf-ui-border)!important}
+html[data-cf-theme="dark"] .ui-datepicker-calendar td:not(.ui-state-disabled) a,html[data-cf-theme="dark"] .ui-datepicker-calendar td:not(.ui-state-disabled) span{color:var(--cf-ui-ink)!important}
+html[data-cf-theme="dark"] .ui-datepicker-calendar .ui-state-active,html[data-cf-theme="dark"] .ui-datepicker-calendar .ui-state-highlight{background:#dceffc!important;color:#16354d!important}
+.cf-app .ui-fileupload .ui-fileupload-buttonbar,.cf-app .ui-fileupload .ui-fileupload-content{background:var(--cf-ui-sub);color:var(--cf-ui-ink);border-color:var(--cf-ui-border)}
+.cf-logo-guide{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,320px);gap:20px;padding:18px;margin:18px 0;background:var(--cf-ui-sub);border:1px solid var(--cf-ui-border);border-radius:9px}
+.cf-logo-guide p{color:var(--cf-ui-muted);font-size:.88rem}
+.cf-logo-example{background:white;color:#24374b;border:1px solid #cbd5e1;border-radius:5px;display:flex;flex-direction:column;gap:14px;padding:20px;font-size:.76rem;box-shadow:0 3px 10px #0001}
+.cf-logo-placeholder{border:1px dashed #94a3b8;border-radius:5px;padding:8px;align-self:flex-start;color:#275c81}
+.cf-logo-example small{color:#526477}
+.cf-save-top{color:var(--cf-ui-link)!important}
+.cf-app .folha-miniatura>p.subtitulo{color:#526477}
+.ui-growl{position:fixed!important;top:20px!important;right:20px!important;max-width:calc(100vw - 40px);width:365px;z-index:10000!important}
+.ui-growl .ui-growl-item-container{opacity:1!important;border-radius:9px;border:1px solid var(--cf-ui-border);box-shadow:0 8px 25px #0003;overflow:hidden;margin-bottom:8px;background:var(--cf-ui-panel);color:var(--cf-ui-ink)}
+.ui-growl .ui-growl-item{padding:13px}
+.ui-growl .ui-growl-message{width:calc(100% - 55px);color:var(--cf-ui-ink)}
+.ui-growl .ui-growl-title{font-weight:650}
+.ui-growl .ui-growl-image-info{color:#3b8acb}
+.ui-growl .ui-growl-info{border-left:4px solid #3b8acb}
+.ui-growl .ui-growl-warn{border-left:4px solid #d99b27}
+.ui-growl .ui-growl-error,.ui-growl .ui-growl-fatal{border-left:4px solid #dc5656}
+.ui-growl .ui-growl-item-container.cf-toast-success{border-left:4px solid #27a574}
+.ui-growl .cf-toast-success .ui-growl-image{color:#27a574}
+.ui-growl .ui-growl-icon-close{display:block!important;opacity:1!important;cursor:pointer}
+@media(max-width:720px){.cf-logo-guide{grid-template-columns:1fr}.ui-growl{top:12px!important;right:12px!important;max-width:calc(100vw - 24px)}}
+@media print{.ui-growl{display:none!important}}
+
+/* Seletores JSF dependentes: preservam o visual e usam a seleção nativa. */
+.cf-app .cf-select-native{display:block;width:100%;box-sizing:border-box;min-height:42px;padding:9px 34px 9px 11px;border:1px solid var(--cf-ui-border);border-radius:6px;background:var(--cf-ui-input);color:var(--cf-ui-ink);font:inherit;cursor:pointer;color-scheme:light}
+html[data-cf-theme="dark"] .cf-select-native{color-scheme:dark}
+.cf-select-native:focus-visible{outline:2px solid var(--cf-ui-link);outline-offset:2px}
+
+/* Notificações: fundo e texto definidos em conjunto por severidade.
+ * A especificidade evita que a cor do tema ou do PrimeFaces seja herdada
+ * isoladamente. Mantém o contraste inclusive na tela pública de login. */
+html .ui-growl .ui-growl-item-container{
+ --cf-toast-bg:#eaf4ff;--cf-toast-ink:#17436b;--cf-toast-accent:#246bb0;
+ background:var(--cf-toast-bg)!important;color:var(--cf-toast-ink)!important;
+ border-left:4px solid var(--cf-toast-accent)!important
+}
+html .ui-growl .ui-growl-item-container.ui-growl-error,
+html .ui-growl .ui-growl-item-container.ui-growl-fatal,
+html .ui-growl .ui-growl-item-container:has(.ui-growl-image-error),
+html .ui-growl .ui-growl-item-container:has(.ui-growl-image-fatal){--cf-toast-bg:#fff0f0;--cf-toast-ink:#781919;--cf-toast-accent:#b42323}
+html .ui-growl .ui-growl-item-container.ui-growl-warn,
+html .ui-growl .ui-growl-item-container:has(.ui-growl-image-warn){--cf-toast-bg:#fff5dc;--cf-toast-ink:#694300;--cf-toast-accent:#9a6407}
+html .ui-growl .ui-growl-item-container.cf-toast-success{--cf-toast-bg:#e7f8ef;--cf-toast-ink:#14533a;--cf-toast-accent:#18794e}
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container{--cf-toast-bg:#20394e;--cf-toast-ink:#e5f2ff;--cf-toast-accent:#85c4ff}
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container.ui-growl-error,
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container.ui-growl-fatal,
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container:has(.ui-growl-image-error),
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container:has(.ui-growl-image-fatal){--cf-toast-bg:#49252d;--cf-toast-ink:#ffe3e3;--cf-toast-accent:#ff9696}
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container.ui-growl-warn,
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container:has(.ui-growl-image-warn){--cf-toast-bg:#453719;--cf-toast-ink:#fff0c2;--cf-toast-accent:#ffd077}
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container.cf-toast-success{--cf-toast-bg:#1c3d32;--cf-toast-ink:#d7fae5;--cf-toast-accent:#79dfa8}
+html .ui-growl .ui-growl-item-container .ui-growl-item,
+html .ui-growl .ui-growl-item-container .ui-growl-message,
+html .ui-growl .ui-growl-item-container .ui-growl-title,
+html .ui-growl .ui-growl-item-container .ui-growl-message p{background:transparent!important;color:var(--cf-toast-ink)!important}
+html .ui-growl .ui-growl-item-container .ui-growl-image,
+html .ui-growl .ui-growl-item-container .ui-growl-icon-close{color:var(--cf-toast-accent)!important}
+
+/* Seletores de mês e ano nativos: mantêm contraste e dimensões no popup. */
+html .ui-datepicker .ui-datepicker-title .ui-datepicker-year,
+html .ui-datepicker-panel .ui-datepicker-title .ui-datepicker-year,
+html .ui-datepicker .ui-datepicker-title .ui-datepicker-month,
+html .ui-datepicker-panel .ui-datepicker-title .ui-datepicker-month {
+ min-width:5.2em; width:auto!important; max-width:100%; padding:7px;
+ background:var(--cf-ui-input)!important;color:var(--cf-ui-ink)!important;
+ border:1px solid var(--cf-ui-border)!important;border-radius:5px; font:inherit;
+}
+html .ui-datepicker-year:focus-visible,html .ui-datepicker-month:focus-visible{
+ outline:2px solid var(--cf-ui-link);outline-offset:2px;
+}
+/* Notificações: texto longo quebra dentro da caixa e não cobre o fechamento. */
+html .ui-growl .ui-growl-item-container .ui-growl-item{
+ position:relative;display:flex;align-items:flex-start;gap:10px;
+ padding:13px 36px 13px 13px;box-sizing:border-box;
+}
+html .ui-growl .ui-growl-item-container .ui-growl-image{float:none;flex-shrink:0}
+html .ui-growl .ui-growl-item-container .ui-growl-message{
+ float:none;flex:1 1 0;min-width:0;width:auto;overflow-wrap:anywhere;white-space:normal;
+}
+html .ui-growl .ui-growl-item-container .ui-growl-title{display:block;overflow-wrap:anywhere;padding:0}
+html .ui-growl .ui-growl-item-container .ui-growl-message p{margin:4px 0 0;overflow-wrap:anywhere}
+html .ui-growl .ui-growl-item-container .ui-growl-icon-close{
+ position:absolute;top:8px;right:8px;z-index:1;
+}
+
+/* Prévia real: pesquisa e escolha ocupam somente a área de pré-visualização. */
+.cf-real-preview-controls:not([hidden]){display:grid;gap:6px;padding:10px;margin:8px 0;border:1px solid var(--cf-ui-border);border-radius:7px;background:var(--cf-ui-sub)}
+.cf-real-preview-controls[hidden]{display:none!important}
+.cf-real-preview-controls label{font-size:.82rem;font-weight:600;color:var(--cf-ui-ink)}
+.cf-real-preview-controls input{width:100%;min-width:0;box-sizing:border-box;padding:9px;border:1px solid var(--cf-ui-border);border-radius:6px;background:var(--cf-ui-input);color:var(--cf-ui-ink)}
+/* Diálogos de confirmação de todas as telas respeitam o tema, inclusive o rodapé. */
+html .ui-confirm-dialog,.ui-confirm-dialog.ui-dialog{border:1px solid var(--cf-ui-border);border-radius:10px;overflow:hidden;max-width:calc(100vw - 24px)}
+html .ui-confirm-dialog .ui-dialog-titlebar,html .ui-confirm-dialog .ui-dialog-content,html .ui-confirm-dialog .ui-dialog-footer,html .ui-confirm-dialog .ui-dialog-buttonpane{
+ background:var(--cf-ui-panel)!important;color:var(--cf-ui-ink)!important;border-color:var(--cf-ui-border)!important
+}
+html .ui-confirm-dialog .ui-dialog-buttonpane,html .ui-confirm-dialog .ui-dialog-footer{padding:12px 18px!important;display:flex;justify-content:flex-end;gap:8px}
+html .ui-confirm-dialog .ui-confirmdialog-no{background:var(--cf-ui-input)!important;color:var(--cf-ui-ink)!important;border-color:var(--cf-ui-border)!important}

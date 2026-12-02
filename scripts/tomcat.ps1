@@ -71,12 +71,12 @@ if (!(Test-Path $server)) {
 $previousPassword = $env:DB_PASSWORD
 $secret = $null
 try {
-    if ([string]::IsNullOrWhiteSpace($env:DB_PASSWORD) -and !$SkipPasswordPrompt) {
+    if (!$SkipPasswordPrompt) {
         $secret = Read-Host 'Senha de contratofacil_app (nao sera gravada)' -AsSecureString
         $env:DB_PASSWORD = (New-Object System.Net.NetworkCredential('', $secret)).Password
         if ([string]::IsNullOrWhiteSpace($env:DB_PASSWORD)) { throw 'Informe a senha da aplicacao.' }
     }
-    if ([string]::IsNullOrWhiteSpace($env:DB_PASSWORD)) { Write-Warning 'Sem DB_PASSWORD: somente diagnostico das paginas; CRUD bloqueado.' }
+    if ([string]::IsNullOrWhiteSpace($env:DB_PASSWORD)) { throw 'DB_PASSWORD ausente. Informe a senha do PostgreSQL antes de iniciar.' }
     Copy-Item -LiteralPath $war -Destination (Join-Path $base 'webapps/contratofacil.war') -Force
     $jdkDirectory = $env:JAVA_HOME
     if (!$jdkDirectory) {
@@ -96,6 +96,16 @@ try {
     }
     if (!$jdkDirectory) { throw 'Configure JAVA_HOME com o diretorio do JDK 21.' }
     $java = Join-Path $jdkDirectory 'bin/java.exe'
+    # Verifica a mesma conexão JDBC usada pelo login antes de abrir o servidor.
+    # A senha continua apenas no ambiente do processo; não vai para argumentos.
+    $exploded = Join-Path $projectRoot 'target/contratofacil/WEB-INF'
+    $classes = Join-Path $exploded 'classes'
+    $libs = Join-Path $exploded 'lib/*'
+    if (!(Test-Path (Join-Path $classes 'br/edu/contratofacil/db/DiagnosticoConexao.class'))) {
+        throw 'Compile a versao atual com mvn clean verify antes de iniciar.'
+    }
+    & $java '-cp' "$classes;$libs" 'br.edu.contratofacil.db.DiagnosticoConexao'
+    if ($LASTEXITCODE -ne 0) { throw 'Conexao ou tabela de usuarios indisponivel. Confira o SQLState acima; nenhum dado foi alterado.' }
     Write-Host "Tomcat: http://localhost:$httpPort/contratofacil/ | Logs neste terminal. Use a tarefa parar Tomcat para encerrar."
     $javaArgs = @(
         '-Dfile.encoding=UTF-8', "-Dcatalina.home=$TomcatHome", "-Dcatalina.base=$base",

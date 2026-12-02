@@ -45,6 +45,54 @@ public class ModeloContratoBean implements Serializable {
         } catch (SQLException e) { erroBanco(e); }
     }
 
+    // Apenas os identificadores e rótulos vão para a lista do navegador.
+    // O restante da ficha é consultado no servidor somente para a pessoa escolhida.
+    public record OpcaoColaborador(Long id, String nome, String matricula) implements Serializable {
+        public Long getId() { return id; }
+        public String getNome() { return nome; }
+        public String getMatricula() { return matricula; }
+    }
+
+    public List<OpcaoColaborador> getColaboradoresPrevia() {
+        try {
+            return new br.edu.contratofacil.dao.ColaboradorDAO().listar("").stream()
+                    .map(c -> new OpcaoColaborador(c.getId(), c.getNome(), c.getMatricula())).toList();
+        } catch (SQLException e) {
+            LOG.log(Level.WARNING, "Falha ao listar colaboradores para prévia. SQLState={0}", e.getSQLState());
+            return List.of();
+        }
+    }
+
+    // Prévia não altera edicao, não grava o modelo e não gera contrato.
+    // O conteúdo em edição é enviado separadamente por AJAX e sanitizado pelo
+    // mesmo renderizador empregado na emissão definitiva.
+    public void renderizarPreviaReal() {
+        var parametros = FacesContext.getCurrentInstance().getExternalContext().getRequestParameterMap();
+        var ajax = org.primefaces.PrimeFaces.current().ajax();
+        try {
+            Long id = Long.valueOf(parametros.getOrDefault("cfPessoa", ""));
+            String conteudo = parametros.get("cfDocumento");
+            if (conteudo == null || conteudo.length() > 2_000_000)
+                throw new IllegalArgumentException("Conteúdo ausente ou excede o limite.");
+            var pessoa = new br.edu.contratofacil.dao.ColaboradorDAO().buscar(id);
+            if (pessoa == null) {
+                ajax.addCallbackParam("cfErro", "Colaborador não encontrado. Reabra o editor para atualizar a lista.");
+                return;
+            }
+            var extras = br.edu.contratofacil.service.AssinaturaService.combinar(
+                    new br.edu.contratofacil.dao.TagPersonalizadaDAO().valores(pessoa),
+                    new br.edu.contratofacil.model.Contrato(), pessoa);
+            String html = DocumentoService.preencher(conteudo, pessoa,
+                    new br.edu.contratofacil.dao.ConfiguracaoDocumentoDAO().buscarLogo(), extras);
+            ajax.addCallbackParam("cfHtml", html);
+        } catch (IllegalArgumentException e) {
+            ajax.addCallbackParam("cfErro", "Não foi possível montar a prévia. Confira os elementos do modelo.");
+        } catch (SQLException e) {
+            LOG.log(Level.WARNING, "Falha na prévia real. SQLState={0}", e.getSQLState());
+            ajax.addCallbackParam("cfErro", "Não foi possível consultar a ficha do colaborador.");
+        }
+    }
+
     public void pesquisar() {
         try { lista = new ModeloContratoDAO().listar(pesquisa); }
         catch (SQLException e) { lista = new ArrayList<>(); erroBanco(e); }
@@ -58,7 +106,13 @@ public class ModeloContratoBean implements Serializable {
                 mensagem(FacesMessage.SEVERITY_ERROR, "Modelo não encontrado.");
                 return;
             }
+            // Corrige em memória documentos antigos com o protocolo envolvido em HTML.
+            // A gravação só acontece quando o usuário salvar explicitamente.
+            if (br.edu.contratofacil.service.CanvasDocumentoService.ehCanvas(encontrado.getConteudo()))
+                encontrado.setConteudo(DocumentoService.sanitizar(encontrado.getConteudo()));
             edicao = encontrado;
+        } catch (IllegalArgumentException e) {
+            mensagem(FacesMessage.SEVERITY_ERROR, "Modelo inválido. O conteúdo não foi alterado.");
         } catch (SQLException e) { erroBanco(e); }
     }
 
@@ -74,9 +128,10 @@ public class ModeloContratoBean implements Serializable {
             mensagem(FacesMessage.SEVERITY_WARN, "Revise os elementos do documento: " + e.getMessage());
             return null;
         }
-        if (!br.edu.contratofacil.service.CanvasDocumentoService.ehCanvas(seguro)
-                && org.jsoup.Jsoup.parseBodyFragment(seguro).text().isBlank()
-                && !seguro.contains("{{empresa.logo}}")) {
+        boolean canvas = br.edu.contratofacil.service.CanvasDocumentoService.ehCanvas(seguro);
+        if ((canvas && !br.edu.contratofacil.service.CanvasDocumentoService.temConteudo(seguro))
+                || (!canvas && org.jsoup.Jsoup.parseBodyFragment(seguro).text().isBlank()
+                && !seguro.contains("{{empresa.logo}}"))) {
             mensagem(FacesMessage.SEVERITY_WARN, "Escreva o conteúdo do modelo.");
             return null;
         }

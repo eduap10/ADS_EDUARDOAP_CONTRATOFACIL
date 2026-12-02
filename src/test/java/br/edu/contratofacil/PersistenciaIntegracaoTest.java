@@ -13,6 +13,12 @@ import static org.junit.jupiter.api.Assertions.*;
  *  * RUN_DB_INTEGRATION habilita a execução no ambiente preparado.
  */
 class PersistenciaIntegracaoTest {
+    @Test void diagnosticoDeInicializacaoUsaTabelaReal() throws Exception {
+        // Assim como os demais testes JDBC, exige um ambiente de integração preparado.
+        Assumptions.assumeTrue("true".equals(System.getenv("RUN_DB_INTEGRATION")));
+        br.edu.contratofacil.db.DiagnosticoConexao.verificar();
+    }
+
     @Test void indicadoresDaVisaoGeralLeemOBancoReal() {
         Assumptions.assumeTrue("true".equals(System.getenv("RUN_DB_INTEGRATION")));
         var inicio=new br.edu.contratofacil.bean.InicioBean();
@@ -108,9 +114,12 @@ class PersistenciaIntegracaoTest {
         dao.salvar(modelo);
         try {
             var bean = new br.edu.contratofacil.bean.ContratoBean();
-            bean.getEdicao().setTipoId(modelo.getTipoId());
+            bean.iniciar();
+            assertTrue(bean.getModelosDoTipo().stream().anyMatch(m -> m.getId().equals(modelo.getId())));
             bean.getEdicao().setModeloId(modelo.getId());
-            bean.atualizarPrevia();
+            bean.selecionarModelo();
+            assertEquals(modelo.getTipoId(), bean.getEdicao().getTipoId());
+            assertTrue(bean.getModelosDoTipo().stream().allMatch(m -> modelo.getTipoId().equals(m.getTipoId())));
             assertTrue(bean.getHtmlPrevia().contains("cf-canvas-documento"),
                 "Prévia precisa mostrar a folha visual em vez do protocolo CFCANVAS1.");
             assertFalse(bean.getHtmlPrevia().startsWith("CFCANVAS1"));

@@ -16,7 +16,7 @@ xmlns:f="jakarta.faces.core" xmlns:p="primefaces">
 <p:commandButton value="Pesquisar" icon="pi pi-search" process="pesquisa @this"
  action="#{contratoBean.pesquisar}" update="tabela avisos" styleClass="ui-button-sm"/>
 </div>
-<p:messages id="avisos" closable="true"/>
+<p:growl id="avisos" showSummary="true" showDetail="true" skipDetailIfEqualsSummary="true" life="6500" sticky="false" redisplay="false"><p:autoUpdate/></p:growl>
 <p:dataTable id="tabela" var="contrato" value="#{contratoBean.lista}" paginator="true"
  rows="10" reflow="true" emptyMessage="Nenhum contrato gerado.">
 <p:column headerText="Título"><h:outputText value="#{contrato.titulo}"/></p:column>

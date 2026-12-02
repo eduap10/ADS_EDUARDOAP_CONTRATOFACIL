@@ -2,7 +2,7 @@
 const fs=require("node:fs");
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright-core");
-const script=fs.readFileSync("src/main/webapp/resources/js/canvas-modelo-v2.js","utf8");
+const script=fs.readFileSync("src/main/webapp/resources/js/canvas-modelo-previa-v3.js","utf8");
 const css=fs.readFileSync("src/main/webapp/resources/css/estilo.css","utf8")+"\n"+fs.readFileSync("src/main/webapp/resources/css/canvas-camadas-v2.css","utf8");
 const ids=["cfX","cfY","cfW","cfH","cfLineOrient","cfLineColor","cfLineWeight",
 "cfTableStyle","cfTableHeader","cfSignRole","cfRemove","cfFront","cfBack",
@@ -400,6 +400,32 @@ const html='<!doctype html><html><head><meta charset="utf-8"><style>'+css+'</sty
   assert.equal(await etiqueta.count(),1,"Limpar formato removeu a tag.");
   assert.equal(await etiqueta.getAttribute("data-cf-tag"),"{{colaborador.nome}}");
   await campos.close();
+  // Estilos pendentes no cursor: cada botão é independente, inclusive
+  // antes de digitar, e desligar negrito não deve apagar itálico.
+  const combinacao=await browser.newPage({viewport:{width:1280,height:1100}});
+  combinacao.on("pageerror",err=>failures.push(err.message));
+  await combinacao.setContent(initial("CFCANVAS1\nT|35|40|530|130|"+Buffer.from("<p>Texto</p>").toString("base64")+"\n"));
+  const caixaCombo=combinacao.locator(".cf-texto").first();
+  await caixaCombo.dblclick({position:{x:25,y:20}});
+  await combinacao.keyboard.press("End");
+  const botaoCombo=c=>combinacao.locator('[data-cf-format="'+c+'"]');
+  await botaoCombo("bold").click();
+  await botaoCombo("italic").click();
+  await botaoCombo("underline").click();
+  assert.equal(await botaoCombo("bold").getAttribute("aria-pressed"),"true");
+  assert.equal(await botaoCombo("italic").getAttribute("aria-pressed"),"true");
+  assert.equal(await botaoCombo("underline").getAttribute("aria-pressed"),"true");
+  await combinacao.keyboard.insertText(" combinado");
+  const estilos=await caixaCombo.evaluate(el=>{
+    const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);while(w.nextNode()){
+      if(w.currentNode.textContent.includes("combinado")){const p=w.currentNode.parentElement,c=getComputedStyle(p);return [Number(c.fontWeight)>=600,c.fontStyle==="italic",!!p.closest("u")||c.textDecorationLine.includes("underline")];}
+    }return [];
+  });
+  assert.deepEqual(estilos,[true,true,true]);
+  await botaoCombo("bold").click();
+  assert.equal(await botaoCombo("bold").getAttribute("aria-pressed"),"false");
+  assert.equal(await botaoCombo("italic").getAttribute("aria-pressed"),"true");
+  await combinacao.close();
   // Reproduz a captura do notebook: uma chave dividida por marcação antiga,
   // seguida de texto normal. A chave deve voltar a ser uma etiqueta inteira.
   const regressao=await browser.newPage({viewport:{width:1280,height:1100}});
@@ -477,7 +503,7 @@ const html='<!doctype html><html><head><meta charset="utf-8"><style>'+css+'</sty
   await painel.locator("#cfImageFile").setInputFiles({name:"papel-timbrado.png",mimeType:"image/png",buffer:Buffer.from(bytes,"base64")});
   await painel.waitForFunction(n=>document.querySelectorAll(".cf-obj-image").length===n+1,antesUpload);
   const importada=painel.locator(".cf-obj-image").last(),bloquear=painel.locator("#cfAddBackground");
-  assert.equal(await painel.locator("#cfCanvas").getAttribute("data-cf-editor-build"),"camadas-v2");
+  assert.equal(await painel.locator("#cfCanvas").getAttribute("data-cf-editor-build"),"previa-v3");
   assert.equal(await importada.evaluate(el=>el.classList.contains("cf-selected")),true);
   assert.equal(await bloquear.isEnabled(),true,"Imagem importada deixou o botão de bloqueio indisponível.");
   assert.equal(await bloquear.getAttribute("aria-disabled"),"false");

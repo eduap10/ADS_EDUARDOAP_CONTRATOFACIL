@@ -25,7 +25,7 @@ jobs:
         run: |
           node --check src/main/webapp/resources/js/modelo-editor.js
           node --check src/main/webapp/resources/js/blocos-visuais.js
-          node --check src/main/webapp/resources/js/canvas-modelo-v2.js
+          node --check src/main/webapp/resources/js/canvas-modelo-previa-v3.js
       - name: Testar manipulacao visual do canvas
         run: |
           npm install --no-audit --no-fund --no-save --prefix "$RUNNER_TEMP/cf-test" jsdom@26
@@ -89,6 +89,12 @@ jobs:
           DB_USER: contratofacil_app
           DB_PASSWORD: ci_app_temporary
         run: mvn --batch-mode --no-transfer-progress test
+
+      - name: Preparar duas fichas para homologar a prévia real
+        env:
+          PGPASSWORD: ci_app_temporary
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U contratofacil_app -d contratofacil -c "INSERT INTO public.colaboradores (matricula,nome,cargo,data_nascimento,data_admissao) VALUES ('CI-PREV-A','Pessoa CI Alfa','Analista','2001-06-15','2024-01-01'),('CI-PREV-B','Pessoa CI Beta','Assistente','2002-06-15','2024-02-01');"
 
       - name: Homologar editor no Tomcat e JSF reais
         env:

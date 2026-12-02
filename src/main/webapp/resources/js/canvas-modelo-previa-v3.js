@@ -9,7 +9,7 @@ const W=642,H=907,PREFIX="CFCANVAS1\n",MAX=100;
 const $=id=>document.getElementById(id);
 const stage=$("cfCanvas"),hidden=$("form:conteudo");
 if(!stage||!hidden)return;
-stage.dataset.cfEditorBuild="camadas-v2";
+stage.dataset.cfEditorBuild="previa-v3";
 const ajuda=document.querySelector(".cf-editor-help");
 if(ajuda){
  document.addEventListener("pointerdown",e=>{if(ajuda.open&&!ajuda.contains(e.target))ajuda.open=false;});
@@ -441,7 +441,7 @@ document.addEventListener("pointerdown",e=>{
  if(stage.contains(e.target))return;
  canvasFocus=false;
  // As ferramentas dependem da seleção, inclusive o intervalo de texto.
- const controles=".cf-toolbar-sticky,.cf-toolkit,.cf-layer-bar,#cfProperties,#catalogoCampos,.cf-fields-panel,#cfAddImage,#cfAddBackground,#cfImageFile,#cfLayers,#cfUseBackground,#cfFitBackground,[data-cf-add],[data-cf-format],[data-cf-align],[data-cf-list],#modoExemplo,#modoTags,#cfTogglePreview";
+ const controles=".cf-toolbar-sticky,.cf-toolkit,.cf-layer-bar,#cfProperties,#catalogoCampos,.cf-fields-panel,#cfAddImage,#cfAddBackground,#cfImageFile,#cfLayers,#cfUseBackground,#cfFitBackground,[data-cf-add],[data-cf-format],[data-cf-align],[data-cf-list],#modoExemplo,#modoTags,#modoReal,#cfRealPreviewControls,#cfTogglePreview";
  if(!e.target.closest?.(controles))desmarcar();
 },true);
 stage.addEventListener("dblclick",e=>{
@@ -859,28 +859,29 @@ function ribbonState(){
    button.classList.toggle("cf-format-active",pressed);
  });
 }
+// Reaplicar um Range idêntico no cursor cancela os estilos pendentes do
+// navegador. Só restaure quando a seleção realmente mudou (ex.: foco no menu).
+function garantirIntervalo(edit,r){
+ if(!r)return;
+ const s=window.getSelection(),atual=s?.rangeCount?s.getRangeAt(0):null;
+ if(document.activeElement===edit&&atual&&atual.startContainer===r.startContainer&&atual.startOffset===r.startOffset&&atual.endContainer===r.endContainer&&atual.endOffset===r.endOffset)return;
+ restoreRange(edit,r);
+}
 function toggleInlineCommand(command){
  const edit=editableReady();
  if(!edit || !selected || !TOGGLE_COMMANDS.has(command))return;
- const range=getRange(edit);
+ let range=getRange(edit);
  if(!selected.classList.contains("cf-editing"))enterEditing(selected,edit);
- if(range && edit.contains(range.commonAncestorContainer))
-   restoreRange(edit,range);
- else{
-   const end=document.createRange();
-   end.selectNodeContents(edit);end.collapse(false);
-   restoreRange(edit,end);
+ if(!range||!edit.contains(range.commonAncestorContainer)){
+   range=document.createRange();range.selectNodeContents(edit);range.collapse(false);
  }
- // O navegador alterna bold/italic/underline/strikeThrough para a seleção.
- // Também ajusta o estado da próxima digitação quando só há um cursor.
- formatarSelecao(edit,getRange(edit),range=>{
-   if(range)restoreRange(edit,range);
+ garantirIntervalo(edit,range);
+ formatarSelecao(edit,getRange(edit),r=>{
+   if(r)garantirIntervalo(edit,r);
    const applied=document.execCommand(command,false,null);
    if(!applied)console.warn("Comando de formatação não disponível:",command);
  });
- remember();
- syncFormatted(edit);
- ribbonState();
+ remember();syncFormatted(edit);ribbonState();
 }
 document.querySelectorAll("[data-cf-format]").forEach(button=>{
  button.setAttribute("aria-pressed","false");
@@ -1004,8 +1005,46 @@ function serialize(){
  }
  return lines.join("\n")+"\n";
 }
+let modoReal=false,versaoPrevia=0,consultaPendente=false;
+const pessoaPrevia=$("cfPessoaPrevia");
+if(pessoaPrevia){
+ examplesOn=false;
+ // Sincroniza a aparência inicial, inclusive após navegação com cache.
+ $("modoExemplo").classList.remove("ativo");$("modoExemplo").setAttribute("aria-pressed","false");
+ $("modoTags").classList.add("ativo");$("modoTags").setAttribute("aria-pressed","true");
+}
+function mostrarEstadoPrevia(texto){if($("avisoPrevia"))$("avisoPrevia").textContent=texto;}
+function folhaReal(html){
+ // O HTML é gerado e sanitizado no servidor. O iframe continua isolado.
+ const css="*{box-sizing:border-box}body{margin:0;background:white;color:#243247;font:14px/1.5 Arial,sans-serif}.cf-canvas-texto{padding:5px}.cf-canvas-texto p{margin:0 0 8px}.cf-canvas-documento{isolation:isolate}.cf-linha-diagonal{transform:rotate(-11deg)}";
+ $("previaModelo").srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;;style-src &#39;unsafe-inline&#39;;img-src data:"><style>'+css+'</style></head><body>'+html+'</body></html>';
+}
 function preview(){
- clearTimeout(timer);timer=setTimeout(()=>{
+ const versao=++versaoPrevia;
+ clearTimeout(timer);
+ if(modoReal){
+  if(!pessoaPrevia?.value){folhaReal("");mostrarEstadoPrevia("Selecione uma ficha cadastrada para preencher as tags.");return;}
+  const id=pessoaPrevia.value;
+  mostrarEstadoPrevia("Atualizando dados da ficha selecionada...");
+  timer=setTimeout(async()=>{
+   if(versao!==versaoPrevia||!modoReal)return;
+   if(consultaPendente){preview();return;}
+   consultaPendente=true;
+   try{
+    const resposta=await window.cfConsultarPreviaReal([{name:"cfPessoa",value:id},{name:"cfDocumento",value:serialize()}]);
+    if(versao!==versaoPrevia||!modoReal||id!==pessoaPrevia.value)return;
+    const args=resposta.jqXHR.pfArgs||{};
+    if(args.cfErro||typeof args.cfHtml!=="string"){
+     folhaReal("");mostrarEstadoPrevia(args.cfErro||"Não foi possível atualizar a prévia.");return;
+    }
+    folhaReal(args.cfHtml);mostrarEstadoPrevia("Dados reais: "+pessoaPrevia.selectedOptions[0].textContent.trim());
+   }catch(e){
+    if(versao===versaoPrevia&&modoReal){folhaReal("");mostrarEstadoPrevia("Falha ao consultar a ficha. Selecione novamente o colaborador.");}
+   }finally{consultaPendente=false;}
+  },450);
+  return;
+ }
+ timer=setTimeout(()=>{
   const clone=rawTags(stage.cloneNode(true));clone.removeAttribute("id");
   clone.querySelectorAll(".cf-move,.cf-resize,.cf-resize-handle").forEach(n=>n.remove());
   clone.querySelectorAll("[contenteditable]").forEach(n=>n.removeAttribute("contenteditable"));
@@ -1033,8 +1072,29 @@ function preview(){
  },120);
 }
 function updatePreview(){preview();}
-$("modoExemplo").addEventListener("click",()=>{examplesOn=true;$("modoExemplo").classList.add("ativo");$("modoTags").classList.remove("ativo");preview();});
-$("modoTags").addEventListener("click",()=>{examplesOn=false;$("modoTags").classList.add("ativo");$("modoExemplo").classList.remove("ativo");preview();});
+function escolherModo(modo){
+ modoReal=modo==="real";examplesOn=modo==="exemplo";
+ for(const [id,ativo] of [["modoExemplo",examplesOn],["modoTags",!examplesOn&&!modoReal],["modoReal",modoReal]]){
+  const btn=$(id);if(btn){btn.classList.toggle("ativo",ativo);btn.setAttribute("aria-pressed",String(ativo));}
+ }
+ if($("cfRealPreviewControls"))$("cfRealPreviewControls").hidden=!modoReal;
+ // Limpa imediatamente os dados da pessoa anterior, evitando confusão durante a consulta.
+ if(modoReal)folhaReal("");
+ else mostrarEstadoPrevia(examplesOn?"Dados fictícios, apenas para demonstração.":"Tags do modelo. Nenhuma ficha selecionada.");
+ preview();
+}
+$("modoExemplo").addEventListener("click",()=>escolherModo("exemplo"));
+$("modoTags").addEventListener("click",()=>escolherModo("tags"));
+$("modoReal")?.addEventListener("click",()=>{escolherModo("real");$("cfBuscaPessoa")?.focus();});
+if(pessoaPrevia){
+ pessoaPrevia.addEventListener("change",()=>{folhaReal("");preview();});
+ const opcoes=Array.from(pessoaPrevia.options).map(o=>({value:o.value,text:o.textContent}));
+ $("cfBuscaPessoa")?.addEventListener("input",e=>{
+  const termo=e.target.value.trim().toLocaleLowerCase("pt-BR"),id=pessoaPrevia.value;
+  pessoaPrevia.replaceChildren(...opcoes.filter(o=>!o.value||o.value===id||o.text.toLocaleLowerCase("pt-BR").includes(termo)).map(o=>new Option(o.text,o.value)));
+  pessoaPrevia.value=id;
+ });
+}
 function loadSaved(raw){
  for(const line of raw.slice(PREFIX.length).split("\n")){
   if(!line.trim())continue;

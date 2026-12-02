@@ -10,7 +10,7 @@
             <h2>Administrador inicial</h2>
             <p>Esta etapa só pode ser feita no próprio computador e fica indisponível após o primeiro cadastro.</p>
             <h:form id="formInicial">
-                <h:messages styleClass="mensagens-acesso" globalOnly="false"/>
+                <p:growl id="avisos" showSummary="true" showDetail="true" skipDetailIfEqualsSummary="true" life="6500" sticky="false" redisplay="false"><p:autoUpdate/></p:growl>
                 <div class="campo-acesso">
                     <h:outputLabel for="login" value="Usuário administrador"/>
                     <p:inputText id="login" value="#{primeiroAcessoBean.login}" required="true"

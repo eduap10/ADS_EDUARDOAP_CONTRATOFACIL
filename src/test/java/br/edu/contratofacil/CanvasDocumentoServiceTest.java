@@ -46,6 +46,36 @@ class CanvasDocumentoServiceTest {
         assertTrue(d.select(".cf-canvas-assinatura").text().contains("Maria Teste"));
         assertTrue(d.select(".cf-canvas-L").attr("style").contains("left:"));
     }
+    @Test void formularioWindowsERegistroAntigoNaoExibemProtocolo() throws Exception {
+        String original = exemplo();
+        String windows = original.replace("\n", "\r\n");
+        String legado = "<p>" + original.replace("\n", "<br>") + "</p>";
+        String canonico = DocumentoService.sanitizar(original);
+        for (String entrada : List.of(windows, legado)) {
+            assertEquals(canonico, DocumentoService.sanitizar(entrada));
+            String html = DocumentoService.preencher(entrada, pessoa());
+            assertFalse(html.contains("CFCANVAS1"));
+            assertTrue(html.contains("Maria Teste"));
+            assertTrue(html.contains("cf-canvas-documento"));
+            var bytes = new ByteArrayOutputStream();
+            ExportacaoDocumento.pdf("Contrato", html, bytes);
+            try (var pdf = org.apache.pdfbox.Loader.loadPDF(bytes.toByteArray())) {
+                String texto = new org.apache.pdfbox.text.PDFTextStripper().getText(pdf);
+                assertTrue(texto.contains("Maria Teste"), texto);
+                assertFalse(texto.contains("CFCANVAS1"), texto);
+            }
+            var docxBytes = new ByteArrayOutputStream();
+            ExportacaoDocumento.docx("Contrato", html, docxBytes);
+            try (var word = new org.apache.poi.xwpf.usermodel.XWPFDocument(new ByteArrayInputStream(docxBytes.toByteArray()))) {
+                String texto = word.getParagraphs().stream().map(p -> p.getText()).collect(java.util.stream.Collectors.joining("\n"));
+                assertTrue(texto.contains("Maria Teste"), texto);
+                assertFalse(texto.contains("CFCANVAS1"), texto);
+            }
+        }
+        String vazio = CanvasDocumentoService.CABECALHO + "T|35|40|570|220|PHA+PC9wPg==\n";
+        assertFalse(CanvasDocumentoService.temConteudo(vazio));
+        assertTrue(CanvasDocumentoService.temConteudo(original));
+    }
     @Test void rejeitaElementosForaDaPaginaEAtributosInvalidos() {
         assertThrows(IllegalArgumentException.class, () ->
             DocumentoService.sanitizar(CanvasDocumentoService.CABECALHO+"L|640|900|100|60|horizontal|3|112233\n"));
