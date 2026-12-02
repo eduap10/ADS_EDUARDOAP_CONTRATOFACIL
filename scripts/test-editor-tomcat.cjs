@@ -80,26 +80,15 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
   const conteudo=await page.locator('[id="form:conteudo"]').inputValue();
   assert.match(conteudo,/\|fundo\n/);
   // Salva pela barra e comprova que o mesmo modelo entra no seletor de emissão.
-  async function escolherMenu(id,rotulo){
-   const menu=page.locator('[id="'+id+'"]');
-   const painel=page.locator('[id="'+id+'_panel"]');
-   await menu.locator(".ui-selectonemenu-trigger").click();
-   const item=painel.getByRole("option",{name:rotulo,exact:true});
-   // Algumas versões renderizam a opção como LI sem role; identificador
-   // do painel impede selecionar opções de um outro menu aberto.
-   const alvo=await item.count()?item:painel.locator("li").filter({hasText:rotulo}).first();
-   await alvo.click();
-   await page.waitForFunction(({id,rotulo})=>{
-    const s=document.getElementById(id+"_input");
-    return s?.selectedOptions?.[0]?.textContent.trim()===rotulo.trim();
-   },{id,rotulo});
-   if(id==="form:modelo"||id==="form:tipo"){
-    await page.waitForFunction(()=>!window.PrimeFaces?.ajax?.Queue||PrimeFaces.ajax.Queue.isEmpty());
-   }
-  }
-  const tipo=await page.locator('[id="form:tipo_input"] option').evaluateAll(opts=>opts.find(o=>o.value)?.textContent);
-  assert(tipo,"Nenhum tipo cadastrado no banco de integração");
-  await escolherMenu("form:tipo",tipo);
+  const tipoOpcao=await page.locator('[id="form:tipo_input"] option').evaluateAll(opts=>{const o=opts.find(o=>o.value);return o?{value:o.value,label:o.textContent.trim()}:null;});
+  assert(tipoOpcao,"Nenhum tipo cadastrado no banco de integração");
+  const tipo=tipoOpcao.label;
+  // O editor usa SelectOneMenu PrimeFaces. A opção renderizada pode não ter
+  // texto idêntico ao select oculto; selecionamos pelo índice do valor real.
+  const menu=page.locator('[id="form:tipo"]');
+  await menu.locator(".ui-selectonemenu-trigger").click();
+  await page.locator('[id="form:tipo_panel"] li').filter({hasText:tipo}).first().click();
+  await page.waitForFunction(v=>document.getElementById("form:tipo_input")?.value===v,tipoOpcao.value);
   await page.locator('[id="form:titulo"]').fill("Modelo CI acabamento");
   await page.locator("#cfSalvarTopo").click();
   await page.waitForURL("**/modelos.xhtml");

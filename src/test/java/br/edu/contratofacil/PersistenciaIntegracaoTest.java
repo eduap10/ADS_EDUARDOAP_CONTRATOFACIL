@@ -13,6 +13,10 @@ import static org.junit.jupiter.api.Assertions.*;
  *  * RUN_DB_INTEGRATION habilita a execução no ambiente preparado.
  */
 class PersistenciaIntegracaoTest {
+    @Test void diagnosticoDeInicializacaoUsaTabelaReal() throws Exception {
+        br.edu.contratofacil.db.DiagnosticoConexao.verificar();
+    }
+
     @Test void indicadoresDaVisaoGeralLeemOBancoReal() {
         Assumptions.assumeTrue("true".equals(System.getenv("RUN_DB_INTEGRATION")));
         var inicio=new br.edu.contratofacil.bean.InicioBean();
