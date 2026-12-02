@@ -72,7 +72,7 @@ public class ModeloContratoBean implements Serializable {
         try {
             Long id = Long.valueOf(parametros.getOrDefault("cfPessoa", ""));
             String conteudo = parametros.get("cfDocumento");
-            if (conteudo == null || conteudo.length() > 5_000_000)
+            if (conteudo == null || conteudo.length() > 2_000_000)
                 throw new IllegalArgumentException("Conteúdo ausente ou excede o limite.");
             var pessoa = new br.edu.contratofacil.dao.ColaboradorDAO().buscar(id);
             if (pessoa == null) {

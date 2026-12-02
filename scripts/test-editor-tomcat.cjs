@@ -105,16 +105,23 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
   await campoNome.click();
   await page.locator("#modoReal").click();
   const pessoas=page.locator("#cfPessoaPrevia option");
-  const pessoa=await pessoas.evaluateAll(opts=>{const o=opts.find(o=>o.value);return o?{id:o.value,nome:o.textContent.trim().split(" - ").slice(1).join(" - ")}:null;});
+  const pessoa=await pessoas.evaluateAll(opts=>{const o=opts.find(o=>o.textContent.includes("CI-PREV-A"));return o?{id:o.value,nome:"Pessoa CI Alfa"}:null;});
   assert(pessoa,"A integração precisa de colaborador cadastrado");
   await page.locator("#cfBuscaPessoa").fill(pessoa.nome);
   await page.locator("#cfPessoaPrevia").selectOption(pessoa.id);
   await page.waitForFunction(nome=>document.getElementById("avisoPrevia")?.textContent.includes("Dados reais:")&&document.getElementById("previaModelo")?.srcdoc.includes(nome),pessoa.nome);
+  // Trocar a ficha deve remover os dados da primeira pessoa da prévia.
+  await page.locator("#cfBuscaPessoa").fill("");
+  const outra=await pessoas.evaluateAll(opts=>{const o=opts.find(o=>o.textContent.includes("CI-PREV-B"));return o?{id:o.value,nome:"Pessoa CI Beta"}:null;});
+  assert(outra);
+  await page.locator("#cfPessoaPrevia").selectOption(outra.id);
+  await page.waitForFunction(nome=>document.getElementById("avisoPrevia")?.textContent.includes("Dados reais:")&&document.getElementById("previaModelo")?.srcdoc.includes(nome),outra.nome);
+  assert(!(await page.locator("#previaModelo").getAttribute("srcdoc")).includes(pessoa.nome));
   assert(await page.evaluate(()=>CFCanvas.salvar()));
   const conteudo=await page.locator('[id="form:conteudo"]').inputValue();
   const textoModelo=conteudo.split("\n").filter(l=>l.startsWith("T|")).map(l=>Buffer.from(l.split("|")[5],"base64").toString("utf8")).join("");
   assert.match(textoModelo,/\{\{colaborador.nome\}\}/);
-  assert(!textoModelo.includes(pessoa.nome),"Dados pessoais gravados no modelo.");
+  assert(!textoModelo.includes(pessoa.nome)&&!textoModelo.includes(outra.nome),"Dados pessoais gravados no modelo.");
   await page.locator("#modoTags").click();
   await page.waitForFunction(()=>document.getElementById("previaModelo")?.srcdoc.includes("{{colaborador.nome}}"));
   assert.match(conteudo,/\|fundo\n/);
@@ -131,6 +138,17 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
   await page.locator('[id="form:titulo"]').fill("Modelo CI acabamento");
   await page.locator("#cfSalvarTopo").click();
   await page.waitForURL("**/modelos.xhtml");
+  // Verifica confirmação de exclusão nos dois temas sem excluir o modelo.
+  const linhaModelo=page.locator("tr").filter({hasText:"Modelo CI acabamento"});
+  await linhaModelo.getByRole("button",{name:"Excluir modelo"}).click();
+  const confirmacao=page.locator(".ui-confirm-dialog:visible");
+  await confirmacao.waitFor();
+  for(const tema of ["light","dark"]){
+   await page.evaluate(v=>document.documentElement.dataset.cfTheme=v,tema);
+   const cores=await confirmacao.evaluate(el=>Array.from(el.querySelectorAll(".ui-dialog-content,.ui-dialog-buttonpane,.ui-dialog-footer")).map(n=>getComputedStyle(n).backgroundColor));
+   assert(cores.length>=2&&cores.every(c=>c===cores[0]),"Rodapé da confirmação diverge do conteúdo: "+tema+" "+cores);
+  }
+  await confirmacao.getByRole("button",{name:"Não",exact:true}).click();
   await page.goto(base+"editar-contrato.xhtml");
   const modeloOpcao=page.locator('[id="form:modelo"] option').filter({hasText:"Modelo CI acabamento"});
   assert.equal(await modeloOpcao.count(),1,"Modelo salvo não aparece antes de escolher tipo.");
