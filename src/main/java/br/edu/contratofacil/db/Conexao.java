@@ -29,6 +29,14 @@ public final class Conexao {
         dados.setProperty("socketTimeout", "15");
 
         String endereco = "jdbc:postgresql://" + host + ":" + porta + "/" + banco;
+        // No Tomcat padrão, o DriverManager pode ser inicializado pelo
+        // classloader do servidor antes de carregar os drivers do WAR.
+        // O carregamento explícito torna a conexão independente dessa ordem.
+        try {
+            Class.forName("org.postgresql.Driver");
+        } catch (ClassNotFoundException e) {
+            throw new SQLException("Driver JDBC PostgreSQL indisponível no WAR.", "08001", e);
+        }
         return DriverManager.getConnection(endereco, dados);
     }
 
