@@ -29,8 +29,41 @@ public final class CanvasDocumentoService {
     private static final Set<String> PAPEIS = Set.of("colaborador","gestor","testemunha1","testemunha2","outro");
     private CanvasDocumentoService() {}
 
+    // Formulários HTML normalizam quebras de linha para CRLF ao submeter.
+    // Também reconhece o invólucro <p>...<br>...</p> gravado por versões antigas.
+    // Só aceita o invólucro exclusivo do protocolo; HTML comum não é convertido.
+    private static String protocolo(String texto) {
+        if (texto == null) return null;
+        String limpo = texto.replace("\r\n", "\n").replace('\r', '\n');
+        if (limpo.startsWith(CABECALHO)) return limpo;
+        if (!limpo.startsWith("<p>") || !limpo.contains("CFCANVAS1")) return null;
+        var corpo = org.jsoup.Jsoup.parseBodyFragment(limpo).body();
+        if (corpo.childrenSize() != 1 || !corpo.child(0).normalName().equals("p")
+                || corpo.child(0).attributesSize() != 0) return null;
+        StringBuilder linhas = new StringBuilder();
+        for (var no : corpo.child(0).childNodes()) {
+            if (no instanceof org.jsoup.nodes.TextNode n) linhas.append(n.getWholeText());
+            else if (no instanceof org.jsoup.nodes.Element el && el.normalName().equals("br")) linhas.append('\n');
+            else return null;
+        }
+        String recuperado = linhas.toString();
+        return recuperado.startsWith(CABECALHO) ? recuperado : null;
+    }
+
     public static boolean ehCanvas(String texto) {
-        return texto != null && texto.startsWith(CABECALHO);
+        return protocolo(texto) != null;
+    }
+
+    // Impede salvar uma folha que contém apenas caixas de texto vazias.
+    // Imagens, linhas, tabelas e assinaturas continuam sendo componentes válidos.
+    public static boolean temConteudo(String dados) {
+        for (Objeto o : ler(dados)) {
+            if (!o.tipo().equals("T")) return true;
+            String html = decodificar(o.campos()[5], 20_000);
+            if (!org.jsoup.Jsoup.parseBodyFragment(html).text().isBlank()
+                    || html.contains("{{empresa.logo}}")) return true;
+        }
+        return false;
     }
 
     private record Objeto(String tipo,int x,int y,int w,int h,String[] campos) { }
@@ -102,7 +135,8 @@ public final class CanvasDocumentoService {
     }
 
     private static List<Objeto> ler(String bruto) {
-        if (!ehCanvas(bruto) || bruto.length() > MAX_DOCUMENTO)
+        bruto = protocolo(bruto);
+        if (bruto == null || bruto.length() > MAX_DOCUMENTO)
             throw new IllegalArgumentException("Formato de documento inválido.");
         String[] linhas = bruto.substring(CABECALHO.length()).split("\n",-1);
         List<Objeto> resultado = new ArrayList<>();

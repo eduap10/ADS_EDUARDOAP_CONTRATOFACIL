@@ -106,7 +106,13 @@ public class ModeloContratoBean implements Serializable {
                 mensagem(FacesMessage.SEVERITY_ERROR, "Modelo não encontrado.");
                 return;
             }
+            // Corrige em memória documentos antigos com o protocolo envolvido em HTML.
+            // A gravação só acontece quando o usuário salvar explicitamente.
+            if (br.edu.contratofacil.service.CanvasDocumentoService.ehCanvas(encontrado.getConteudo()))
+                encontrado.setConteudo(DocumentoService.sanitizar(encontrado.getConteudo()));
             edicao = encontrado;
+        } catch (IllegalArgumentException e) {
+            mensagem(FacesMessage.SEVERITY_ERROR, "Modelo inválido. O conteúdo não foi alterado.");
         } catch (SQLException e) { erroBanco(e); }
     }
 
@@ -122,9 +128,10 @@ public class ModeloContratoBean implements Serializable {
             mensagem(FacesMessage.SEVERITY_WARN, "Revise os elementos do documento: " + e.getMessage());
             return null;
         }
-        if (!br.edu.contratofacil.service.CanvasDocumentoService.ehCanvas(seguro)
-                && org.jsoup.Jsoup.parseBodyFragment(seguro).text().isBlank()
-                && !seguro.contains("{{empresa.logo}}")) {
+        boolean canvas = br.edu.contratofacil.service.CanvasDocumentoService.ehCanvas(seguro);
+        if ((canvas && !br.edu.contratofacil.service.CanvasDocumentoService.temConteudo(seguro))
+                || (!canvas && org.jsoup.Jsoup.parseBodyFragment(seguro).text().isBlank()
+                && !seguro.contains("{{empresa.logo}}"))) {
             mensagem(FacesMessage.SEVERITY_WARN, "Escreva o conteúdo do modelo.");
             return null;
         }

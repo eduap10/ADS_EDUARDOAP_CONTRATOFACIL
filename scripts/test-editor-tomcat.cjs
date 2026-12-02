@@ -144,6 +144,14 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
   await page.locator('[id="form:titulo"]').fill("Modelo CI acabamento");
   await page.locator("#cfSalvarTopo").click();
   await page.waitForURL("**/modelos.xhtml");
+  // Reabre o registro persistido, não apenas o valor do input antes do submit.
+  const linhaSalva=page.locator("tr").filter({hasText:"Modelo CI acabamento"});
+  await linhaSalva.locator('a[title="Editar modelo"]').click();
+  await page.waitForFunction(()=>window.CFCanvas&&document.querySelector(".cf-texto")!==null);
+  assert((await page.locator(".cf-texto").allTextContents()).join(" ").includes("Contrato sobre papel timbrado"),"Texto não persistiu após salvar e reabrir.");
+  assert.equal(await page.locator(".cf-obj-image.cf-background").count(),1);
+  assert(!(await page.locator(".cf-texto").allTextContents()).join(" ").includes("CFCANVAS1"));
+  await page.goto(base+"modelos.xhtml");
   // Verifica confirmação de exclusão nos dois temas sem excluir o modelo.
   const linhaModelo=page.locator("tr").filter({hasText:"Modelo CI acabamento"});
   await linhaModelo.getByRole("button",{name:"Excluir modelo"}).click();
@@ -178,6 +186,21 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
   assert.equal(await page.locator(".cf-editor-help").getAttribute("open"),"");
   await page.keyboard.press("Escape");
   assert.equal(await page.locator(".cf-editor-help").getAttribute("open"),null);
+  // Emissão efetiva, com ficha real e verificação do documento final.
+  const seletorPessoa=page.locator('[id="form:colaborador"]');
+  await seletorPessoa.locator(".ui-selectonemenu-trigger").click();
+  await page.locator('[id="form:colaborador_panel"] li').filter({hasText:"Pessoa CI Beta"}).click();
+  await page.waitForFunction(()=>document.getElementById("form:colaborador_input")?.value);
+  await page.getByRole("button",{name:"Gerar e visualizar"}).click();
+  await page.waitForURL("**/visualizar-contrato.xhtml?*");
+  const corpo=page.locator(".corpo-contrato");
+  assert((await corpo.innerText()).includes("Contrato sobre papel timbrado"));
+  assert((await corpo.innerText()).includes("Pessoa CI Beta"));
+  assert(!(await corpo.innerText()).includes("CFCANVAS1"));
+  const linkPdf=await page.getByRole("link",{name:"Salvar PDF"}).getAttribute("href");
+  const pdf=await page.request.get(new URL(linkPdf,page.url()).href);
+  assert.equal(pdf.status(),200);
+  assert.equal((await pdf.body()).subarray(0,5).toString(),"%PDF-");
   await page.goto(base+"tipos.xhtml");
   await page.locator('[id="form:nome"]').fill("CI toast");
   await page.getByRole("button",{name:"Salvar tipo"}).click();

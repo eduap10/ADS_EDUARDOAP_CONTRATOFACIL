@@ -37,7 +37,7 @@ public class VisualizacaoBean implements Serializable {
                     br.edu.contratofacil.service.AssinaturaService.combinar(
                         new br.edu.contratofacil.dao.TagPersonalizadaDAO().valores(colaborador),
                         contrato, colaborador));
-        } catch (SQLException e) {
+        } catch (SQLException | IllegalArgumentException e) {
             contrato = null;
             html = "";
             FacesContext.getCurrentInstance().addMessage(null,

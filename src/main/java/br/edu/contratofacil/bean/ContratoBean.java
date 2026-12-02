@@ -118,6 +118,8 @@ public class ContratoBean implements Serializable {
                         br.edu.contratofacil.service.AssinaturaService.combinar(
                             new TagPersonalizadaDAO().valores(colaborador), edicao, colaborador));
             }
+        } catch (IllegalArgumentException e) {
+            aviso(FacesMessage.SEVERITY_ERROR, "Não foi possível interpretar o conteúdo do modelo.");
         } catch (SQLException e) { erro(e); }
     }
 
@@ -155,9 +157,21 @@ public class ContratoBean implements Serializable {
                 aviso(FacesMessage.SEVERITY_WARN, "Informe o título.");
                 return null;
             }
+            // Valida o conteúdo antes de gravar uma emissão, sem imprimir o protocolo.
+            if (br.edu.contratofacil.service.CanvasDocumentoService.ehCanvas(edicao.getConteudo())) {
+                String normalizado = DocumentoService.sanitizar(edicao.getConteudo());
+                if (!br.edu.contratofacil.service.CanvasDocumentoService.temConteudo(normalizado)) {
+                    aviso(FacesMessage.SEVERITY_WARN, "O modelo está vazio. Edite e salve o conteúdo antes de emitir.");
+                    return null;
+                }
+                edicao.setConteudo(normalizado);
+            }
             edicao.setTitulo(edicao.getTitulo().strip());
             new ContratoDAO().salvar(edicao);
             return "/visualizar-contrato.xhtml?faces-redirect=true&id=" + edicao.getId();
+        } catch (IllegalArgumentException e) {
+            aviso(FacesMessage.SEVERITY_ERROR, "Conteúdo do modelo inválido. Revise o editor antes de emitir.");
+            return null;
         } catch (SQLException e) {
             erro(e);
             return null;
