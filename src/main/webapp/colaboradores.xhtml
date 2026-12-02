@@ -58,7 +58,7 @@
                 <p:inputText id="email" value="#{colaboradorBean.edicao.email}" maxlength="150"/></div>
             <div><p:outputLabel for="nascimento" value="Data de nascimento"/>
                 <p:datePicker id="nascimento" value="#{colaboradorBean.edicao.dataNascimento}"
-                    pattern="dd/MM/yyyy" showIcon="true" monthNavigator="true" yearNavigator="dropdown" yearRange="1900:2100"
+                    pattern="dd/MM/yyyy" showIcon="true" monthNavigator="true" yearNavigator="select" yearRange="1900:2100" readonlyInput="false"
                     required="#{colaboradorBean.edicao.id == null}" requiredMessage="Informe a data de nascimento."/></div>
             <div><p:outputLabel for="sexo" value="Sexo"/>
                 <p:selectOneMenu id="sexo" value="#{colaboradorBean.edicao.sexo}">
@@ -117,7 +117,7 @@
         <div class="campos">
             <div><p:outputLabel for="admissao" value="Data de admissão"/>
                 <p:datePicker id="admissao" value="#{colaboradorBean.edicao.dataAdmissao}"
-                    pattern="dd/MM/yyyy" showIcon="true" monthNavigator="true" yearNavigator="dropdown" yearRange="1900:2100"
+                    pattern="dd/MM/yyyy" showIcon="true" monthNavigator="true" yearNavigator="select" yearRange="1900:2100" readonlyInput="false"
                     required="#{colaboradorBean.edicao.id == null}" requiredMessage="Informe a data de admissão."/></div>
             <div><p:outputLabel for="cargo" value="Cargo"/>
                 <p:inputText id="cargo" value="#{colaboradorBean.edicao.cargo}"

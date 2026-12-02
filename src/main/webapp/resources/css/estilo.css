@@ -754,3 +754,30 @@ html .ui-growl .ui-growl-item-container .ui-growl-title,
 html .ui-growl .ui-growl-item-container .ui-growl-message p{background:transparent!important;color:var(--cf-toast-ink)!important}
 html .ui-growl .ui-growl-item-container .ui-growl-image,
 html .ui-growl .ui-growl-item-container .ui-growl-icon-close{color:var(--cf-toast-accent)!important}
+
+/* Seletores de mês e ano nativos: mantêm contraste e dimensões no popup. */
+html .ui-datepicker .ui-datepicker-title .ui-datepicker-year,
+html .ui-datepicker-panel .ui-datepicker-title .ui-datepicker-year,
+html .ui-datepicker .ui-datepicker-title .ui-datepicker-month,
+html .ui-datepicker-panel .ui-datepicker-title .ui-datepicker-month {
+ min-width:5.2em; width:auto!important; max-width:100%; padding:7px;
+ background:var(--cf-ui-input)!important;color:var(--cf-ui-ink)!important;
+ border:1px solid var(--cf-ui-border)!important;border-radius:5px; font:inherit;
+}
+html .ui-datepicker-year:focus-visible,html .ui-datepicker-month:focus-visible{
+ outline:2px solid var(--cf-ui-link);outline-offset:2px;
+}
+/* Notificações: texto longo quebra dentro da caixa e não cobre o fechamento. */
+html .ui-growl .ui-growl-item-container .ui-growl-item{
+ position:relative;display:flex;align-items:flex-start;gap:10px;
+ padding:13px 36px 13px 13px;box-sizing:border-box;
+}
+html .ui-growl .ui-growl-item-container .ui-growl-image{float:none;flex-shrink:0}
+html .ui-growl .ui-growl-item-container .ui-growl-message{
+ float:none;flex:1 1 0;min-width:0;width:auto;overflow-wrap:anywhere;white-space:normal;
+}
+html .ui-growl .ui-growl-item-container .ui-growl-title{display:block;overflow-wrap:anywhere;padding:0}
+html .ui-growl .ui-growl-item-container .ui-growl-message p{margin:4px 0 0;overflow-wrap:anywhere}
+html .ui-growl .ui-growl-item-container .ui-growl-icon-close{
+ position:absolute;top:8px;right:8px;z-index:1;
+}

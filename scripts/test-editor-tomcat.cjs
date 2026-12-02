@@ -39,6 +39,29 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
   await page.locator('input[type=password]').fill(senha);
   await page.getByRole("button",{name:"Entrar",exact:true}).click();
   await page.waitForURL("**/index.xhtml");
+  // Seleção real de ano distante, sem percorrer os meses, em ambos os campos.
+  await page.goto(base+"colaboradores.xhtml");
+  await page.getByRole("button",{name:"Novo colaborador"}).click();
+  await page.locator(".dialog-cadastro").waitFor({state:"visible"});
+  for(const campoId of ["nascimento","admissao"]){
+   const campo=page.locator('[id="form:'+campoId+'_input"]');
+   await campo.scrollIntoViewIfNeeded();
+   await campo.click();
+   const painel=page.locator(".ui-datepicker-panel:visible");
+   await painel.waitFor({state:"visible"});
+   const ano=painel.locator("select.ui-datepicker-year");
+   await ano.waitFor({state:"visible"});
+   assert(await ano.locator('option[value="2001"]').count(),"Ano 2001 indisponível: "+campoId);
+   await ano.selectOption("2001");
+   assert.equal(await painel.locator("select.ui-datepicker-year").inputValue(),"2001");
+   const dia=painel.locator("td:not(.ui-datepicker-other-month):not(.ui-state-disabled) a,td:not(.ui-datepicker-other-month):not(.ui-state-disabled) span[data-date]").first();
+   await dia.click();
+   assert.match(await campo.inputValue(),/\/2001$/,"A data selecionada não preservou o ano: "+campoId);
+   await campo.fill("15/06/2002");await campo.press("Tab");
+   assert.equal(await campo.inputValue(),"15/06/2002","Digitação de data não preservada.");
+   await page.keyboard.press("Escape");
+  }
+  console.log("Calendários: seleção direta de ano e digitação em nascimento e admissão.");
   await page.goto(base+"editar-modelo.xhtml");
   await page.waitForFunction(()=>window.CFCanvas&&document.getElementById("cfCanvas")?.dataset.cfEditorBuild==="camadas-v2");
   assert(await page.locator('script[src*="canvas-modelo-v2.js"]').count(),"WAR não serviu o JS versionado.");
