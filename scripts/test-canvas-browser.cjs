@@ -2,8 +2,8 @@
 const fs=require("node:fs");
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright-core");
-const script=fs.readFileSync("src/main/webapp/resources/js/canvas-modelo.js","utf8");
-const css=fs.readFileSync("src/main/webapp/resources/css/estilo.css","utf8");
+const script=fs.readFileSync("src/main/webapp/resources/js/canvas-modelo-v2.js","utf8");
+const css=fs.readFileSync("src/main/webapp/resources/css/estilo.css","utf8")+"\n"+fs.readFileSync("src/main/webapp/resources/css/canvas-camadas-v2.css","utf8");
 const ids=["cfX","cfY","cfW","cfH","cfLineOrient","cfLineColor","cfLineWeight",
 "cfTableStyle","cfTableHeader","cfSignRole","cfRemove","cfFront","cfBack",
 "cfRowPlus","cfRowMinus","cfColPlus","cfColMinus","cfTextColor","cfFontSize",
@@ -464,6 +464,57 @@ const html='<!doctype html><html><head><meta charset="utf-8"><style>'+css+'</sty
   await inspector.locator("summary").click();
   assert.equal(await painel.locator("#cfX").isDisabled(),true);
   await painel.mouse.click(5,5);assert.equal(await inspector.getAttribute("open"),null);
+  // Reproduz o fluxo do usuário: importar arquivo novo de verdade, sem
+  // depender de uma imagem preexistente ou de um estado de seleção simulado.
+  await painel.setContent(inspectorHtml.replace(JSON.stringify(raw),JSON.stringify("CFCANVAS1\nT|35|40|530|130|"+txt+"\n")));
+  // Gera um PNG válido no próprio Chrome e passa pelo input de upload.
+  const bytes=await painel.evaluate(()=>{
+    const canvas=document.createElement("canvas");canvas.width=210;canvas.height=297;
+    const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,210,297);
+    ctx.fillStyle="#ddd";ctx.fillRect(0,0,40,50);return canvas.toDataURL().split(",")[1];
+  });
+  const antesUpload=await painel.locator(".cf-obj-image").count();
+  await painel.locator("#cfImageFile").setInputFiles({name:"papel-timbrado.png",mimeType:"image/png",buffer:Buffer.from(bytes,"base64")});
+  await painel.waitForFunction(n=>document.querySelectorAll(".cf-obj-image").length===n+1,antesUpload);
+  const importada=painel.locator(".cf-obj-image").last(),bloquear=painel.locator("#cfAddBackground");
+  assert.equal(await painel.locator("#cfCanvas").getAttribute("data-cf-editor-build"),"camadas-v2");
+  assert.equal(await importada.evaluate(el=>el.classList.contains("cf-selected")),true);
+  assert.equal(await bloquear.isEnabled(),true,"Imagem importada deixou o botão de bloqueio indisponível.");
+  assert.equal(await bloquear.getAttribute("aria-disabled"),"false");
+  await inspector.locator("summary").click();
+  await painel.locator("#cfW").fill("500");await painel.locator("#cfW").press("Tab");
+  assert.equal(await importada.evaluate(el=>el.cf.w),500,"Propriedade largura não alterou o objeto.");
+  await painel.locator("#cfH").fill("700");await painel.locator("#cfH").press("Tab");
+  assert.equal(await importada.evaluate(el=>el.cf.h),700);
+  await painel.keyboard.press("Escape");
+  // Criar uma caixa de texto por cima e selecionar a imagem pelas camadas:
+  // a seleção jamais deve elevar a imagem ou esconder a caixa de texto.
+  await painel.locator('[data-cf-add="text"]').click();
+  const textoNovo=painel.locator(".cf-obj-text").last();
+  await painel.locator("#cfLayers").selectOption(await importada.evaluate(el=>String(Array.from(el.parentNode.children).indexOf(el))));
+  assert.equal(await bloquear.isEnabled(),true);
+  assert.equal(await importada.evaluate(el=>getComputedStyle(el).zIndex),"1");
+  assert.equal(await textoNovo.evaluate(el=>getComputedStyle(el).zIndex),"1");
+  assert(await textoNovo.evaluate((el)=>{
+    const a=el.getBoundingClientRect();
+    return document.elementFromPoint(a.left+30,a.top+30)?.closest(".cf-canvas-obj")===el;
+  }),"A imagem selecionada cobriu o texto criado depois dela.");
+  await bloquear.click();
+  assert.equal(await importada.evaluate(el=>el.cf.background),true);
+  assert.equal(await importada.evaluate(el=>getComputedStyle(el).pointerEvents),"none");
+  await painel.mouse.click(5,5);
+  assert.equal(await painel.locator(".cf-selected").count(),0,"Clique fora não removeu a seleção.");
+  assert.equal(await painel.locator("#cfLayers").inputValue(),"");
+  assert.equal(await bloquear.isDisabled(),true);
+  await textoNovo.dblclick({position:{x:55,y:35}});
+  await textoNovo.locator(".cf-texto").fill("Texto por cima do papel timbrado");
+  assert.equal(await textoNovo.evaluate(el=>el.classList.contains("cf-editing")),true);
+  await painel.mouse.click(5,5);
+  assert.equal(await painel.locator(".cf-editing,.cf-selected").count(),0);
+  assert.equal(await textoNovo.locator(".cf-texto").getAttribute("contenteditable"),"false");
+  await textoNovo.click({position:{x:55,y:35}});
+  assert.equal(await textoNovo.evaluate(el=>el.classList.contains("cf-selected")),true);
+  assert.equal(await importada.evaluate(el=>el.cf.background),true);
   await painel.close();
   console.log("Inspetor: propriedades sob demanda sem deslocamento da folha.");
   // Reproduz a sobreposição do cabeçalho de ajuda sobre a barra de formatação.

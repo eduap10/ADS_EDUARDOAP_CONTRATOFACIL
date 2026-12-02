@@ -56,6 +56,7 @@ public class FiltroAcesso implements Filter {
                     return;
                 }
             } catch (SQLException e) {
+                req.getServletContext().log("Primeiro acesso: conexão ou consulta indisponível; SQLState=" + e.getSQLState());
                 resp.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE,
                         "Execute database/06_usuarios.sql e confira a conexão com o banco.");
                 return;

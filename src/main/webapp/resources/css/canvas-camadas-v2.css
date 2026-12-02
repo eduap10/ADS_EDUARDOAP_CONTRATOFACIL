@@ -1,0 +1,10 @@
+/* Camadas: a seleção exibe alças, não muda a ordem de impressão.
+ * Recurso versionado para evitar misturar CSS antigo com o editor novo. */
+.cf-canvas-stage .cf-canvas-obj:not(.cf-background),
+.cf-canvas-stage .cf-canvas-obj:not(.cf-background).cf-selected{z-index:1}
+.cf-canvas-stage .cf-canvas-obj.cf-background,
+.cf-canvas-stage .cf-canvas-obj.cf-background.cf-selected{z-index:0!important;pointer-events:none!important;outline:none!important;background:transparent}
+.cf-canvas-stage .cf-background *{pointer-events:none!important}
+.cf-canvas-stage .cf-background .cf-resize-handle,.cf-canvas-stage .cf-background .cf-move,.cf-canvas-stage .cf-background .cf-resize{display:none!important}
+.cf-app .cf-background-action:not(:disabled){opacity:1;color:var(--cf-ui-link);cursor:pointer}
+.cf-app .cf-background-action[aria-pressed="true"]:not(:disabled){color:white;background:var(--cf-ui-accent)}

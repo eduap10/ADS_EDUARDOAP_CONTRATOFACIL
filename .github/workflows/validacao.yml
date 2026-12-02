@@ -25,7 +25,7 @@ jobs:
         run: |
           node --check src/main/webapp/resources/js/modelo-editor.js
           node --check src/main/webapp/resources/js/blocos-visuais.js
-          node --check src/main/webapp/resources/js/canvas-modelo.js
+          node --check src/main/webapp/resources/js/canvas-modelo-v2.js
       - name: Testar manipulacao visual do canvas
         run: |
           npm install --no-audit --no-fund --no-save --prefix "$RUNNER_TEMP/cf-test" jsdom@26
@@ -89,3 +89,36 @@ jobs:
           DB_USER: contratofacil_app
           DB_PASSWORD: ci_app_temporary
         run: mvn --batch-mode --no-transfer-progress test
+
+      - name: Homologar editor no Tomcat e JSF reais
+        env:
+          RUN_DB_INTEGRATION: "true"
+          DB_HOST: 127.0.0.1
+          DB_PORT: "5432"
+          DB_NAME: contratofacil
+          DB_USER: contratofacil_app
+          DB_PASSWORD: ci_app_temporary
+          CF_TEST_URL: http://127.0.0.1:8080/contratofacil/
+        run: |
+          set -e
+          mvn --batch-mode --no-transfer-progress -DskipTests package
+          version=10.1.62
+          dist="https://archive.apache.org/dist/tomcat/tomcat-10/v$version/bin"
+          curl -fsSL --retry 3 "$dist/apache-tomcat-$version.tar.gz" -o "$RUNNER_TEMP/tomcat.tar.gz"
+          curl -fsSL --retry 3 "$dist/apache-tomcat-$version.tar.gz.sha512" -o "$RUNNER_TEMP/tomcat.sha512"
+          expected=$(grep -Eo '[[:xdigit:]]{128}' "$RUNNER_TEMP/tomcat.sha512" | head -1)
+          test -n "$expected"
+          echo "$expected  $RUNNER_TEMP/tomcat.tar.gz" | sha512sum -c -
+          mkdir -p "$RUNNER_TEMP/cf-tomcat"
+          tar -xzf "$RUNNER_TEMP/tomcat.tar.gz" -C "$RUNNER_TEMP/cf-tomcat" --strip-components=1
+          export CATALINA_HOME="$RUNNER_TEMP/cf-tomcat"
+          cp target/contratofacil.war "$CATALINA_HOME/webapps/"
+          "$CATALINA_HOME/bin/catalina.sh" start
+          trap '"$CATALINA_HOME/bin/catalina.sh" stop >/dev/null 2>&1 || true; tail -80 "$CATALINA_HOME/logs/catalina.out" || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS "${CF_TEST_URL}login.xhtml" -o /dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS "${CF_TEST_URL}login.xhtml" -o /dev/null
+          npm install --no-audit --no-fund --no-save --prefix "$RUNNER_TEMP/cf-browser" playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/cf-browser/node_modules" node scripts/test-editor-tomcat.cjs
