@@ -46,10 +46,10 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
   for(const campoId of ["nascimento","admissao"]){
    const campo=page.locator('[id="form:'+campoId+'_input"]');
    await campo.scrollIntoViewIfNeeded();
-   await campo.click();
-   const painel=page.locator(".ui-datepicker-panel:visible");
-   await painel.waitFor({state:"visible"});
-   const ano=painel.locator("select.ui-datepicker-year");
+   // showIcon usa o botão de calendário; o clique no input pode apenas focar.
+   await page.locator('[id="form:'+campoId+'"] button').click();
+   const ano=page.locator("select.ui-datepicker-year:visible");
+   const painel=page.locator(".ui-datepicker:visible,.ui-datepicker-panel:visible").filter({has:ano}).last();
    await ano.waitFor({state:"visible"});
    assert(await ano.locator('option[value="2001"]').count(),"Ano 2001 indisponível: "+campoId);
    await ano.selectOption("2001");
@@ -100,7 +100,23 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
   assert(await texto.evaluate(el=>el.classList.contains("cf-selected")));
   assert.equal(await imagem.evaluate(el=>getComputedStyle(el).zIndex),"0");
   assert(await page.evaluate(()=>CFCanvas.salvar()));
+  // Prévia real: usa uma ficha existente, inclusive em modelo ainda não salvo.
+  const campoNome=page.locator('.botao-campo[data-tag="{{colaborador.nome}}"]');
+  await campoNome.click();
+  await page.locator("#modoReal").click();
+  const pessoas=page.locator("#cfPessoaPrevia option");
+  const pessoa=await pessoas.evaluateAll(opts=>{const o=opts.find(o=>o.value);return o?{id:o.value,nome:o.textContent.trim().split(" - ").slice(1).join(" - ")}:null;});
+  assert(pessoa,"A integração precisa de colaborador cadastrado");
+  await page.locator("#cfBuscaPessoa").fill(pessoa.nome);
+  await page.locator("#cfPessoaPrevia").selectOption(pessoa.id);
+  await page.waitForFunction(nome=>document.getElementById("avisoPrevia")?.textContent.includes("Dados reais:")&&document.getElementById("previaModelo")?.srcdoc.includes(nome),pessoa.nome);
+  assert(await page.evaluate(()=>CFCanvas.salvar()));
   const conteudo=await page.locator('[id="form:conteudo"]').inputValue();
+  const textoModelo=conteudo.split("\n").filter(l=>l.startsWith("T|")).map(l=>Buffer.from(l.split("|")[5],"base64").toString("utf8")).join("");
+  assert.match(textoModelo,/\{\{colaborador.nome\}\}/);
+  assert(!textoModelo.includes(pessoa.nome),"Dados pessoais gravados no modelo.");
+  await page.locator("#modoTags").click();
+  await page.waitForFunction(()=>document.getElementById("previaModelo")?.srcdoc.includes("{{colaborador.nome}}"));
   assert.match(conteudo,/\|fundo\n/);
   // Salva pela barra e comprova que o mesmo modelo entra no seletor de emissão.
   const tipoOpcao=await page.locator('[id="form:tipo_input"] option').evaluateAll(opts=>{const o=opts.find(o=>o.value);return o?{value:o.value,label:o.textContent.trim()}:null;});

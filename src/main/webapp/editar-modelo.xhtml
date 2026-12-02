@@ -20,7 +20,7 @@
 <li>Selecione o tipo e dê um nome para identificar o modelo.</li>
 <li>Escreva normalmente o documento. Posicione o cursor onde deseja inserir um dado.</li>
 <li>Arraste um campo do painel <strong>Campos e tags</strong> ou clique para inserir. No texto aparecerá o nome do campo. O identificador técnico permanece salvo internamente.</li>
-<li>Ative <strong>Exemplo preenchido</strong> para simular os valores, sem acessar dados reais.</li>
+<li>Em <strong>Colaborador cadastrado</strong>, escolha uma pessoa pelo nome ou matrícula para testar as tags com dados reais. A opção Exemplo usa apenas dados fictícios.</li>
 <li>Salve o modelo. Na aba <strong>Contratos</strong>, selecione um colaborador cadastrado. A visualização e a exportação mostrarão os dados da ficha dele.</li>
 </ol>
 <p>Se um atributo não tiver valor cadastrado, o documento indicará “Não informado”. Campos de exemplo são fictícios.</p>
@@ -259,14 +259,27 @@ aria-label="Inserir #{tagOpcao.nome}">
 <div class="area-previa-modelo" id="cfPreviewPanel">
 <div class="titulo"><h3>Pré-visualização</h3><span class="subtitulo">Atualização enquanto digita</span></div>
 <div class="alternar-previa" role="group" aria-label="Modo de visualização">
-<button id="modoExemplo" type="button" class="ativo" aria-pressed="true"
+<button id="modoExemplo" type="button" aria-pressed="false"
 title="Mostra valores fictícios no lugar das tags, somente para simular um documento">Exemplo preenchido</button>
-<button id="modoTags" type="button" aria-pressed="false"
+<button id="modoTags" type="button" class="ativo" aria-pressed="true"
 title="Mostra as tags exatamente como serão guardadas no modelo">Ver tags</button>
+<button id="modoReal" type="button" aria-pressed="false">Colaborador cadastrado</button>
 </div>
-<p class="aviso-previa" id="avisoPrevia"><i class="pi pi-info-circle"></i> Dados ilustrativos. Na emissão, serão usados os dados da ficha selecionada.</p>
+<div class="cf-real-preview-controls" id="cfRealPreviewControls" hidden="hidden">
+<label for="cfBuscaPessoa">Pesquisar colaborador</label>
+<input id="cfBuscaPessoa" type="search" placeholder="Nome ou matrícula" autocomplete="off"/>
+<label for="cfPessoaPrevia">Colaborador cadastrado</label>
+<select id="cfPessoaPrevia" class="cf-select-native">
+<option value="">Selecione um colaborador...</option>
+<ui:repeat value="#{modeloContratoBean.colaboradoresPrevia}" var="pessoa">
+<option value="#{pessoa.id}"><h:outputText value="#{pessoa.matricula} - #{pessoa.nome}"/></option>
+</ui:repeat>
+</select>
+</div>
+<p class="aviso-previa" id="avisoPrevia" role="status" aria-live="polite">Tags do modelo. Nenhuma ficha selecionada.</p>
+<p:remoteCommand name="cfConsultarPreviaReal" process="@this" partialSubmit="true" ignoreAutoUpdate="true" actionListener="#{modeloContratoBean.renderizarPreviaReal}"/>
 <iframe id="previaModelo" class="frame-previa" sandbox="" title="Pré-visualização do modelo"></iframe>
-<p class="subtitulo">A prévia é demonstrativa. O contrato final será preenchido no servidor com os dados do colaborador escolhido.</p>
+<p class="subtitulo">A prévia não grava dados pessoais no modelo. Escolha a ficha definitiva na emissão do contrato.</p>
 </div>
 </div>
 <div class="acoes-formulario">

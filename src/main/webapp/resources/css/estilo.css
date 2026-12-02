@@ -781,3 +781,16 @@ html .ui-growl .ui-growl-item-container .ui-growl-message p{margin:4px 0 0;overf
 html .ui-growl .ui-growl-item-container .ui-growl-icon-close{
  position:absolute;top:8px;right:8px;z-index:1;
 }
+
+/* Prévia real: pesquisa e escolha ocupam somente a área de pré-visualização. */
+.cf-real-preview-controls:not([hidden]){display:grid;gap:6px;padding:10px;margin:8px 0;border:1px solid var(--cf-ui-border);border-radius:7px;background:var(--cf-ui-sub)}
+.cf-real-preview-controls[hidden]{display:none!important}
+.cf-real-preview-controls label{font-size:.82rem;font-weight:600;color:var(--cf-ui-ink)}
+.cf-real-preview-controls input{width:100%;min-width:0;box-sizing:border-box;padding:9px;border:1px solid var(--cf-ui-border);border-radius:6px;background:var(--cf-ui-input);color:var(--cf-ui-ink)}
+/* Diálogos de confirmação de todas as telas respeitam o tema, inclusive o rodapé. */
+html .ui-confirm-dialog,.ui-confirm-dialog.ui-dialog{border:1px solid var(--cf-ui-border);border-radius:10px;overflow:hidden;max-width:calc(100vw - 24px)}
+html .ui-confirm-dialog .ui-dialog-titlebar,html .ui-confirm-dialog .ui-dialog-content,html .ui-confirm-dialog .ui-dialog-footer,html .ui-confirm-dialog .ui-dialog-buttonpane{
+ background:var(--cf-ui-panel)!important;color:var(--cf-ui-ink)!important;border-color:var(--cf-ui-border)!important
+}
+html .ui-confirm-dialog .ui-dialog-buttonpane,html .ui-confirm-dialog .ui-dialog-footer{padding:12px 18px!important;display:flex;justify-content:flex-end;gap:8px}
+html .ui-confirm-dialog .ui-confirmdialog-no{background:var(--cf-ui-input)!important;color:var(--cf-ui-ink)!important;border-color:var(--cf-ui-border)!important}
