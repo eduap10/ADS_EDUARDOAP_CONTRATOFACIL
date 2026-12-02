@@ -46,27 +46,25 @@
 <div class="campo-formulario">
 <p:outputLabel for="tipo" value="Tipo de contrato"/>
 <span class="icone-ajuda" title="Classificação cadastrada em Tipos. Limita os modelos apresentados abaixo. Selecione um modelo primeiro para preencher o tipo automaticamente." aria-label="Ajuda: tipo de contrato">ⓘ</span>
-<p:selectOneMenu id="tipo" value="#{contratoBean.edicao.tipoId}"
- required="true" requiredMessage="Selecione o tipo." style="width:100%">
+<h:selectOneMenu id="tipo" value="#{contratoBean.edicao.tipoId}"
+ required="true" requiredMessage="Selecione o tipo." styleClass="cf-select-native">
 <f:selectItem itemLabel="Selecione o tipo..." itemValue="#{null}" noSelectionOption="true"/>
 <f:selectItems value="#{contratoBean.tipos}" var="tipoOpcao"
  itemLabel="#{tipoOpcao.nome}" itemValue="#{tipoOpcao.id}"/>
-<p:ajax event="itemSelect" listener="#{contratoBean.selecionarTipo}"
- process="@this" update="modelo previa avisos" resetValues="true"/>
-</p:selectOneMenu>
+<f:ajax event="change" listener="#{contratoBean.selecionarTipo}" execute="@this" render="modelo previa avisos" resetValues="true"/>
+</h:selectOneMenu>
 </div>
 <div class="campo-formulario">
 <p:outputLabel for="modelo" value="Modelo de documento"/>
 <span class="icone-ajuda" title="Texto-base montado no Editor de Modelos. As tags serão substituídas quando o colaborador for escolhido." aria-label="Ajuda: modelo">ⓘ</span>
-<p:selectOneMenu id="modelo" value="#{contratoBean.edicao.modeloId}"
- style="width:100%">
+<h:selectOneMenu id="modelo" value="#{contratoBean.edicao.modeloId}"
+ styleClass="cf-select-native">
 <f:selectItem itemLabel="Selecione o modelo..." itemValue="#{null}" noSelectionOption="true"/>
 <f:selectItems value="#{contratoBean.modelosDoTipo}" var="modeloOpcao"
  itemLabel="#{modeloOpcao.titulo}" itemValue="#{modeloOpcao.id}"/>
 <!-- O evento nativo de seleção do PrimeFaces processa o modelo antes de atualizar o tipo. -->
-<p:ajax event="itemSelect" listener="#{contratoBean.selecionarModelo}"
- process="@this" update="tipo previa avisos" resetValues="true"/>
-</p:selectOneMenu>
+<f:ajax event="change" listener="#{contratoBean.selecionarModelo}" execute="@this" render="tipo previa avisos" resetValues="true"/>
+</h:selectOneMenu>
 </div>
 <div class="campo-formulario">
 <p:outputLabel for="titulo" value="Título do contrato"/>

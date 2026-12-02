@@ -719,3 +719,8 @@ html[data-cf-theme="dark"] .ui-datepicker-calendar .ui-state-active,html[data-cf
 .ui-growl .ui-growl-icon-close{display:block!important;opacity:1!important;cursor:pointer}
 @media(max-width:720px){.cf-logo-guide{grid-template-columns:1fr}.ui-growl{top:12px!important;right:12px!important;max-width:calc(100vw - 24px)}}
 @media print{.ui-growl{display:none!important}}
+
+/* Seletores JSF dependentes: preservam o visual e usam a seleção nativa. */
+.cf-app .cf-select-native{display:block;width:100%;box-sizing:border-box;min-height:42px;padding:9px 34px 9px 11px;border:1px solid var(--cf-ui-border);border-radius:6px;background:var(--cf-ui-input);color:var(--cf-ui-ink);font:inherit;cursor:pointer;color-scheme:light}
+html[data-cf-theme="dark"] .cf-select-native{color-scheme:dark}
+.cf-select-native:focus-visible{outline:2px solid var(--cf-ui-link);outline-offset:2px}

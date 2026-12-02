@@ -89,11 +89,21 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
   await page.locator("#cfSalvarTopo").click();
   await page.waitForURL("**/modelos.xhtml");
   await page.goto(base+"editar-contrato.xhtml");
-  const modeloOpcao=page.locator('[id="form:modelo_input"] option').filter({hasText:"Modelo CI acabamento"});
+  const modeloOpcao=page.locator('[id="form:modelo"] option').filter({hasText:"Modelo CI acabamento"});
   assert.equal(await modeloOpcao.count(),1,"Modelo salvo não aparece antes de escolher tipo.");
-  await escolherMenu("form:modelo","Modelo CI acabamento");
-  await page.waitForFunction(()=>!!document.getElementById("form:tipo_input")?.value);
-  assert.equal(await page.locator('[id="form:tipo_input"] option:checked').textContent(),tipo);
+  // Exercita o evento real change e aguarda o retorno AJAX do servidor.
+  await page.locator('[id="form:modelo"]').selectOption({label:"Modelo CI acabamento"});
+  await page.waitForFunction(()=>!!document.getElementById("form:tipo")?.value);
+  assert.equal(await page.locator('[id="form:tipo"] option:checked').textContent(),tipo);
+  // Selecionar outro tipo deve limpar o modelo e filtrar as opções.
+  const outroTipo=await page.locator('[id="form:tipo"] option').evaluateAll(opts=>opts.find(o=>o.value&&!o.selected)?.value);
+  assert(outroTipo);
+  await page.locator('[id="form:tipo"]').selectOption(outroTipo);
+  await page.waitForFunction(()=>document.getElementById("form:modelo")?.options.length===1);
+  assert.equal(await page.locator('[id="form:modelo"]').inputValue(),"");
+  await page.locator('[id="form:tipo"]').selectOption({label:tipo});
+  await page.waitForFunction(()=>Array.from(document.getElementById("form:modelo")?.options||[]).some(o=>o.textContent==="Modelo CI acabamento"));
+  await page.locator('[id="form:modelo"]').selectOption({label:"Modelo CI acabamento"});
   const assinante=page.locator('[id="form:gestor"]');
   const campo=await assinante.locator("input").first().boundingBox(),seta=await assinante.locator(".ui-autocomplete-dropdown").boundingBox();
   assert(campo&&seta&&Math.abs(campo.y-seta.y)<3,"Botão de assinatura quebrou para outra linha.");
