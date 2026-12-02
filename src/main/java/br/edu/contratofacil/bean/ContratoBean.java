@@ -75,6 +75,20 @@ public class ContratoBean implements Serializable {
     public void selecionarTipo() {
         edicao.setModeloId(null);
         htmlPrevia = "";
+        try { modelos = new ModeloContratoDAO().listar(""); }
+        catch (SQLException e) { erro(e); }
+        if (edicao.getTipoId() != null && getModelosDoTipo().isEmpty())
+            aviso(FacesMessage.SEVERITY_INFO, "Nenhum modelo cadastrado para este tipo de contrato.");
+    }
+
+    // Permite escolher o modelo primeiro, sem dispensar a compatibilidade de tipo.
+    public void selecionarModelo() {
+        if (edicao.getModeloId() != null && edicao.getTipoId() == null) {
+            for (ModeloContrato m : modelos) {
+                if (Objects.equals(m.getId(), edicao.getModeloId())) { edicao.setTipoId(m.getTipoId()); break; }
+            }
+        }
+        atualizarPrevia();
     }
 
     public void atualizarPrevia() {
@@ -189,7 +203,7 @@ public class ContratoBean implements Serializable {
     public List<ModeloContrato> getModelosDoTipo() {
         List<ModeloContrato> resultado = new ArrayList<>();
         for (ModeloContrato m : modelos) {
-            if (Objects.equals(m.getTipoId(), edicao.getTipoId())) resultado.add(m);
+            if (edicao.getTipoId() == null || Objects.equals(m.getTipoId(), edicao.getTipoId())) resultado.add(m);
         }
         return resultado;
     }

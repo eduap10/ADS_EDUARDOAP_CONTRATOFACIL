@@ -16,7 +16,7 @@
 <p:commandButton value="Pesquisar" icon="pi pi-search" process="pesquisa @this"
 action="#{modeloContratoBean.pesquisar}" update="tabela avisos" styleClass="ui-button-sm"/>
 </div>
-<p:messages id="avisos" closable="true"/>
+<p:growl id="avisos" showSummary="true" showDetail="true" skipDetailIfEqualsSummary="true" life="6500" sticky="false" redisplay="false"><p:autoUpdate/></p:growl>
 <p:dataTable id="tabela" var="modelo" value="#{modeloContratoBean.lista}"
  paginator="true" rows="10" reflow="true" emptyMessage="Nenhum modelo cadastrado.">
 <p:column headerText="Código" style="width:90px"><h:outputText value="#{modelo.id}"/></p:column>

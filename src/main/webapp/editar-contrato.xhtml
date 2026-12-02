@@ -14,12 +14,8 @@
 <div class="titulo">
 <div><h2>#{contratoBean.edicao.id == null ? 'Gerar contrato' : 'Atualizar contrato'}</h2>
 <p class="subtitulo">Localize o colaborador, escolha um modelo e confira o documento antes de salvar.</p></div>
-<h:link outcome="/contratos.xhtml" value="Voltar aos contratos" styleClass="link-acao-subtil"/>
-</div>
-<h:form id="form">
-<p:messages id="avisos" showDetail="true" closable="true"/>
-<details class="tutorial-editor">
-<summary><i class="pi pi-question-circle"></i> Como gerar um contrato com os dados da ficha?</summary>
+<div class="cf-editor-actions"><details class="cf-editor-help">
+<summary title="Orientações da emissão"><i class="pi pi-question-circle" aria-hidden="true"></i> Ajuda</summary><div class="cf-help-popover" role="region" aria-label="Orientações da emissão"><h3>Como gerar um contrato</h3>
 <ol>
 <li>Pesquise o colaborador pelo nome ou matrícula e selecione o registro correto.</li>
 <li>Escolha o tipo e o modelo criado na aba Modelos.</li>
@@ -27,7 +23,11 @@
 <li>Clique em <strong>Gerar e visualizar</strong> para salvar o documento e acessar PDF ou DOCX.</li>
 </ol>
 <p>Se a ficha tiver informações em branco, o documento mostrará “Não informado”. Volte ao cadastro do colaborador para completar o campo.</p>
-</details>
+</div></details><h:link outcome="/contratos.xhtml" value="Voltar aos contratos" styleClass="link-acao-subtil"/></div>
+</div>
+<h:form id="form">
+<p:growl id="avisos" showSummary="true" showDetail="true" skipDetailIfEqualsSummary="true" life="6500" sticky="false" redisplay="false"><p:autoUpdate/></p:growl>
+
 <div class="editor-duas-colunas">
 <div class="painel-edicao-leve">
 <h3 class="subtitulo-secao">Dados do documento</h3>
@@ -45,14 +45,14 @@
 </div>
 <div class="campo-formulario">
 <p:outputLabel for="tipo" value="Tipo de contrato"/>
-<span class="icone-ajuda" title="Classificação cadastrada em Tipos. Limita os modelos apresentados abaixo." aria-label="Ajuda: tipo de contrato">ⓘ</span>
+<span class="icone-ajuda" title="Classificação cadastrada em Tipos. Limita os modelos apresentados abaixo. Selecione um modelo primeiro para preencher o tipo automaticamente." aria-label="Ajuda: tipo de contrato">ⓘ</span>
 <p:selectOneMenu id="tipo" value="#{contratoBean.edicao.tipoId}"
  required="true" requiredMessage="Selecione o tipo." style="width:100%">
 <f:selectItem itemLabel="Selecione o tipo..." itemValue="#{null}" noSelectionOption="true"/>
 <f:selectItems value="#{contratoBean.tipos}" var="tipoOpcao"
  itemLabel="#{tipoOpcao.nome}" itemValue="#{tipoOpcao.id}"/>
 <p:ajax event="change" listener="#{contratoBean.selecionarTipo}"
- process="@this" update="modelo previa avisos"/>
+ process="@this" update="modelo previa avisos" resetValues="true"/>
 </p:selectOneMenu>
 </div>
 <div class="campo-formulario">
@@ -63,8 +63,8 @@
 <f:selectItem itemLabel="Selecione o modelo..." itemValue="#{null}" noSelectionOption="true"/>
 <f:selectItems value="#{contratoBean.modelosDoTipo}" var="modeloOpcao"
  itemLabel="#{modeloOpcao.titulo}" itemValue="#{modeloOpcao.id}"/>
-<p:ajax event="change" listener="#{contratoBean.atualizarPrevia}"
- process="@this" update="previa avisos"/>
+<p:ajax event="change" listener="#{contratoBean.selecionarModelo}"
+ process="@this" update="tipo previa avisos"/>
 </p:selectOneMenu>
 </div>
 <div class="campo-formulario">
@@ -88,25 +88,25 @@
 <p:outputLabel for="gestor" value="Gestor responsável"/>
 <p:autoComplete id="gestor" value="#{contratoBean.edicao.gestorNome}"
  completeMethod="#{contratoBean.sugerirAssinantes}" forceSelection="false"
- minQueryLength="1" dropdown="true" maxResults="20" style="width:100%" inputStyle="width:100%"/>
+ minQueryLength="1" dropdown="true" maxResults="20" style="width:100%" styleClass="cf-assinante"/>
 </div>
 <div class="campo-formulario">
 <p:outputLabel for="testemunha1" value="Testemunha 1"/>
 <p:autoComplete id="testemunha1" value="#{contratoBean.edicao.testemunha1Nome}"
  completeMethod="#{contratoBean.sugerirAssinantes}" forceSelection="false"
- minQueryLength="1" dropdown="true" maxResults="20" style="width:100%" inputStyle="width:100%"/>
+ minQueryLength="1" dropdown="true" maxResults="20" style="width:100%" styleClass="cf-assinante"/>
 </div>
 <div class="campo-formulario">
 <p:outputLabel for="testemunha2" value="Testemunha 2"/>
 <p:autoComplete id="testemunha2" value="#{contratoBean.edicao.testemunha2Nome}"
  completeMethod="#{contratoBean.sugerirAssinantes}" forceSelection="false"
- minQueryLength="1" dropdown="true" maxResults="20" style="width:100%" inputStyle="width:100%"/>
+ minQueryLength="1" dropdown="true" maxResults="20" style="width:100%" styleClass="cf-assinante"/>
 </div>
 <div class="campo-formulario">
 <p:outputLabel for="outro" value="Outro participante"/>
 <p:autoComplete id="outro" value="#{contratoBean.edicao.outroAssinanteNome}"
  completeMethod="#{contratoBean.sugerirAssinantes}" forceSelection="false"
- minQueryLength="1" dropdown="true" maxResults="20" style="width:100%" inputStyle="width:100%"/>
+ minQueryLength="1" dropdown="true" maxResults="20" style="width:100%" styleClass="cf-assinante"/>
 </div>
 <p:commandButton icon="pi pi-refresh" value="Atualizar prévia" styleClass="ui-button-secondary ui-button-sm"
  action="#{contratoBean.atualizarPrevia}" process="@form" update="previa avisos"/>

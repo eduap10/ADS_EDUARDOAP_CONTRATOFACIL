@@ -6,11 +6,11 @@ xmlns:p="primefaces">
 <h:body styleClass="cf-app"><ui:include src="/WEB-INF/fragmentos/navegacao.xhtml"><ui:param name="cfSecao" value="configuracoes"/></ui:include>
 <main><section class="painel">
 <h2>Logo da empresa</h2>
-<p>Envie uma imagem PNG ou JPEG de até 1 MB. Para posicioná-la no contrato, insira a tag
-<strong>{{empresa.logo}}</strong> no editor e use os controles de alinhamento.</p>
+<p class="subtitulo">Cadastre uma marca reutilizável nos modelos. Ela é diferente do papel timbrado de fundo.</p>
+<div class="cf-logo-guide"><div><h3>Como utilizar</h3><p>1. Selecione uma imagem PNG ou JPEG de até 1 MB.</p><p>2. No editor, insira o campo <strong>Logo da empresa</strong>.</p><p>3. Na emissão, a marca cadastrada substitui o campo. Use uma imagem de fundo quando precisar de papel timbrado completo.</p></div><div class="cf-logo-example" aria-label="Exemplo ilustrativo"><span class="cf-logo-placeholder"><i class="pi pi-image" aria-hidden="true"></i> Sua logo</span><strong>CONTRATO DE TRABALHO</strong><span>Texto do documento...</span><small>Exemplo ilustrativo</small></div></div>
 <h:form id="formLogo" enctype="multipart/form-data">
-<p:messages id="avisos"/>
-<p:fileUpload mode="advanced" auto="true" chooseLabel="Escolher logo"
+<p:growl id="avisos" showSummary="true" showDetail="true" skipDetailIfEqualsSummary="true" life="6500" sticky="false" redisplay="false"><p:autoUpdate/></p:growl>
+<p:fileUpload mode="advanced" auto="true" chooseLabel="Selecionar logo"
 listener="#{configuracaoDocumentoBean.enviar}" update="avisos"
 allowTypes="/(\.|\/)(png|jpe?g)$/"/>
 </h:form></section></main></h:body></html>

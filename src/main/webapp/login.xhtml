@@ -10,7 +10,7 @@
             <h2>Entrar</h2>
             <p>Informe seu usuário e sua senha para acessar o sistema.</p>
             <h:form id="formLogin">
-                <h:messages styleClass="mensagens-acesso" globalOnly="false"/>
+                <p:growl id="avisos" showSummary="true" showDetail="true" skipDetailIfEqualsSummary="true" life="6500" sticky="false" redisplay="false"><p:autoUpdate/></p:growl>
                 <div class="campo-acesso">
                     <h:outputLabel for="login" value="Usuário"/>
                     <p:inputText id="login" value="#{loginBean.login}" required="true"

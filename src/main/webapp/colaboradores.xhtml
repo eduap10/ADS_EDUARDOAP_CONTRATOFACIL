@@ -13,7 +13,7 @@
             actionListener="#{colaboradorBean.novo}" update=":form:campos"
             resetValues="true" oncomplete="PF('editor').show()"/>
     </div>
-    <p:messages id="avisos" globalOnly="true" closable="true"/>
+    <p:growl id="avisos" showSummary="true" showDetail="true" skipDetailIfEqualsSummary="true" life="6500" sticky="false" redisplay="false"><p:autoUpdate/></p:growl>
     <div class="barra"><div class="campo-busca">
         <p:outputLabel for="pesquisa" value="Pesquisar nome ou matrícula"/>
         <p:inputText id="pesquisa" value="#{colaboradorBean.pesquisa}" style="width:100%"/>
@@ -43,7 +43,7 @@
 <p:dialog widgetVar="editor" header="Ficha do colaborador" modal="true" responsive="true"
           resizable="false" width="900" styleClass="dialog-cadastro">
     <p:outputPanel id="campos">
-        <p:messages showDetail="true"/><p class="cf-form-intro">Preencha os dados abaixo. Os campos sinalizados com * são obrigatórios para novos cadastros.</p>
+        <p class="cf-form-intro">Preencha os dados abaixo. Os campos sinalizados com * são obrigatórios para novos cadastros.</p>
         <div class="cf-section-heading"><i class="pi pi-id-card" aria-hidden="true"></i><div><h3>Identificação</h3><p>Dados pessoais e identificação do colaborador.</p></div></div>
         <div class="campos">
             <div><p:outputLabel for="matricula" value="Matrícula"/>
@@ -58,7 +58,7 @@
                 <p:inputText id="email" value="#{colaboradorBean.edicao.email}" maxlength="150"/></div>
             <div><p:outputLabel for="nascimento" value="Data de nascimento"/>
                 <p:datePicker id="nascimento" value="#{colaboradorBean.edicao.dataNascimento}"
-                    pattern="dd/MM/yyyy" showIcon="true" monthNavigator="true" yearNavigator="true"
+                    pattern="dd/MM/yyyy" showIcon="true" monthNavigator="true" yearNavigator="dropdown" yearRange="1900:2100"
                     required="#{colaboradorBean.edicao.id == null}" requiredMessage="Informe a data de nascimento."/></div>
             <div><p:outputLabel for="sexo" value="Sexo"/>
                 <p:selectOneMenu id="sexo" value="#{colaboradorBean.edicao.sexo}">
@@ -117,7 +117,7 @@
         <div class="campos">
             <div><p:outputLabel for="admissao" value="Data de admissão"/>
                 <p:datePicker id="admissao" value="#{colaboradorBean.edicao.dataAdmissao}"
-                    pattern="dd/MM/yyyy" showIcon="true"
+                    pattern="dd/MM/yyyy" showIcon="true" monthNavigator="true" yearNavigator="dropdown" yearRange="1900:2100"
                     required="#{colaboradorBean.edicao.id == null}" requiredMessage="Informe a data de admissão."/></div>
             <div><p:outputLabel for="cargo" value="Cargo"/>
                 <p:inputText id="cargo" value="#{colaboradorBean.edicao.cargo}"

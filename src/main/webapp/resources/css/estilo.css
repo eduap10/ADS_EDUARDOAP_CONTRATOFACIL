@@ -689,3 +689,33 @@ html[data-cf-theme="dark"] .cf-auth .mensagens-acesso{color:#ffaaa5}
 @media(max-width:640px){.cf-inspector-popover{position:fixed;left:12px;right:12px;top:20vh;width:auto}}
 
 .cf-app .cf-background-action{min-width:172px;justify-content:center}
+
+/* Acabamento dos controles nativos PrimeFaces, sem alterar a folha impressa. */
+.cf-app .ui-autocomplete.cf-assinante{display:flex!important;align-items:stretch;width:100%;min-width:0}
+.cf-app .ui-autocomplete.cf-assinante input{flex:1 1 0;min-width:0;width:0!important;border-radius:6px 0 0 6px!important}
+.cf-app .ui-autocomplete.cf-assinante .ui-autocomplete-dropdown{flex:0 0 42px;width:42px!important;min-width:42px!important;max-width:42px;margin:0!important;padding:0!important;border-radius:0 6px 6px 0!important;background:var(--cf-ui-input)!important;color:var(--cf-ui-link)!important;border-color:var(--cf-ui-border)!important}
+.ui-datepicker-panel .ui-datepicker-header select,.ui-datepicker-panel .ui-datepicker-header input,.ui-datepicker .ui-datepicker-header select,.ui-datepicker .ui-datepicker-header input{background:var(--cf-ui-input)!important;color:var(--cf-ui-ink)!important;border-color:var(--cf-ui-border)!important}
+html[data-cf-theme="dark"] .ui-datepicker-calendar td:not(.ui-state-disabled) a,html[data-cf-theme="dark"] .ui-datepicker-calendar td:not(.ui-state-disabled) span{color:var(--cf-ui-ink)!important}
+html[data-cf-theme="dark"] .ui-datepicker-calendar .ui-state-active,html[data-cf-theme="dark"] .ui-datepicker-calendar .ui-state-highlight{background:#dceffc!important;color:#16354d!important}
+.cf-app .ui-fileupload .ui-fileupload-buttonbar,.cf-app .ui-fileupload .ui-fileupload-content{background:var(--cf-ui-sub);color:var(--cf-ui-ink);border-color:var(--cf-ui-border)}
+.cf-logo-guide{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,320px);gap:20px;padding:18px;margin:18px 0;background:var(--cf-ui-sub);border:1px solid var(--cf-ui-border);border-radius:9px}
+.cf-logo-guide p{color:var(--cf-ui-muted);font-size:.88rem}
+.cf-logo-example{background:white;color:#24374b;border:1px solid #cbd5e1;border-radius:5px;display:flex;flex-direction:column;gap:14px;padding:20px;font-size:.76rem;box-shadow:0 3px 10px #0001}
+.cf-logo-placeholder{border:1px dashed #94a3b8;border-radius:5px;padding:8px;align-self:flex-start;color:#275c81}
+.cf-logo-example small{color:#526477}
+.cf-save-top{color:var(--cf-ui-link)!important}
+.cf-app .folha-miniatura>p.subtitulo{color:#526477}
+.ui-growl{position:fixed!important;top:20px!important;right:20px!important;max-width:calc(100vw - 40px);width:365px;z-index:10000!important}
+.ui-growl .ui-growl-item-container{opacity:1!important;border-radius:9px;border:1px solid var(--cf-ui-border);box-shadow:0 8px 25px #0003;overflow:hidden;margin-bottom:8px;background:var(--cf-ui-panel);color:var(--cf-ui-ink)}
+.ui-growl .ui-growl-item{padding:13px}
+.ui-growl .ui-growl-message{width:calc(100% - 55px);color:var(--cf-ui-ink)}
+.ui-growl .ui-growl-title{font-weight:650}
+.ui-growl .ui-growl-image-info{color:#3b8acb}
+.ui-growl .ui-growl-info{border-left:4px solid #3b8acb}
+.ui-growl .ui-growl-warn{border-left:4px solid #d99b27}
+.ui-growl .ui-growl-error,.ui-growl .ui-growl-fatal{border-left:4px solid #dc5656}
+.ui-growl .ui-growl-item-container.cf-toast-success{border-left:4px solid #27a574}
+.ui-growl .cf-toast-success .ui-growl-image{color:#27a574}
+.ui-growl .ui-growl-icon-close{display:block!important;opacity:1!important;cursor:pointer}
+@media(max-width:720px){.cf-logo-guide{grid-template-columns:1fr}.ui-growl{top:12px!important;right:12px!important;max-width:calc(100vw - 24px)}}
+@media print{.ui-growl{display:none!important}}

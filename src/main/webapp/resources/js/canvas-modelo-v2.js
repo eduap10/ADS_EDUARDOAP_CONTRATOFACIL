@@ -859,28 +859,29 @@ function ribbonState(){
    button.classList.toggle("cf-format-active",pressed);
  });
 }
+// Reaplicar um Range idêntico no cursor cancela os estilos pendentes do
+// navegador. Só restaure quando a seleção realmente mudou (ex.: foco no menu).
+function garantirIntervalo(edit,r){
+ if(!r)return;
+ const s=window.getSelection(),atual=s?.rangeCount?s.getRangeAt(0):null;
+ if(document.activeElement===edit&&atual&&atual.startContainer===r.startContainer&&atual.startOffset===r.startOffset&&atual.endContainer===r.endContainer&&atual.endOffset===r.endOffset)return;
+ restoreRange(edit,r);
+}
 function toggleInlineCommand(command){
  const edit=editableReady();
  if(!edit || !selected || !TOGGLE_COMMANDS.has(command))return;
- const range=getRange(edit);
+ let range=getRange(edit);
  if(!selected.classList.contains("cf-editing"))enterEditing(selected,edit);
- if(range && edit.contains(range.commonAncestorContainer))
-   restoreRange(edit,range);
- else{
-   const end=document.createRange();
-   end.selectNodeContents(edit);end.collapse(false);
-   restoreRange(edit,end);
+ if(!range||!edit.contains(range.commonAncestorContainer)){
+   range=document.createRange();range.selectNodeContents(edit);range.collapse(false);
  }
- // O navegador alterna bold/italic/underline/strikeThrough para a seleção.
- // Também ajusta o estado da próxima digitação quando só há um cursor.
- formatarSelecao(edit,getRange(edit),range=>{
-   if(range)restoreRange(edit,range);
+ garantirIntervalo(edit,range);
+ formatarSelecao(edit,getRange(edit),r=>{
+   if(r)garantirIntervalo(edit,r);
    const applied=document.execCommand(command,false,null);
    if(!applied)console.warn("Comando de formatação não disponível:",command);
  });
- remember();
- syncFormatted(edit);
- ribbonState();
+ remember();syncFormatted(edit);ribbonState();
 }
 document.querySelectorAll("[data-cf-format]").forEach(button=>{
  button.setAttribute("aria-pressed","false");

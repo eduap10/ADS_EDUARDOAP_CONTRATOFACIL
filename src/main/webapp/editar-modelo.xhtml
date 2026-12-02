@@ -28,7 +28,7 @@
 <h:link outcome="/modelos.xhtml" value="Voltar aos modelos" styleClass="link-acao-subtil"/></div>
 </div>
 <h:form id="form">
-<p:messages id="avisos" showDetail="true" closable="true"/>
+<p:growl id="avisos" showSummary="true" showDetail="true" skipDetailIfEqualsSummary="true" life="6500" sticky="false" redisplay="false"><p:autoUpdate/></p:growl>
 
 <div class="campos">
 <div><p:outputLabel for="tipo" value="Tipo de contrato"/>
@@ -133,6 +133,7 @@ aria-label="Inserir #{tagOpcao.nome}">
 </div>
 <div class="cf-toolbar-sticky">
 <div class="cf-word-ribbon" id="cfTextRibbon" role="toolbar" aria-label="Formatação de texto">
+<div class="cf-ribbon-group"><button type="button" id="cfSalvarTopo" class="cf-mini-icon cf-save-top" title="Salvar modelo" aria-label="Salvar modelo" onclick="document.getElementById('form:salvarModelo').click()"><i class="pi pi-save" aria-hidden="true"></i></button></div>
 <div class="cf-ribbon-group cf-font-group" aria-label="Fonte e tamanho">
 <label class="cf-sr-only" for="cfFontFamily">Família da fonte</label>
 <select id="cfFontFamily" title="Família da fonte" aria-label="Família da fonte">
@@ -269,7 +270,7 @@ title="Mostra as tags exatamente como serão guardadas no modelo">Ver tags</butt
 </div>
 </div>
 <div class="acoes-formulario">
-<p:commandButton value="Salvar modelo" icon="pi pi-save" ajax="false"
+<p:commandButton id="salvarModelo" value="Salvar modelo" icon="pi pi-save" ajax="false"
  onclick="return window.CFCanvas &amp;&amp; window.CFCanvas.salvar();"
  action="#{modeloContratoBean.salvarERetornar}" />
 <h:link outcome="/modelos.xhtml" value="Cancelar" styleClass="link-acao-subtil"/>
