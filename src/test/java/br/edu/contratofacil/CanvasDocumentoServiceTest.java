@@ -59,8 +59,15 @@ class CanvasDocumentoServiceTest {
             assertTrue(html.contains("cf-canvas-documento"));
             var bytes = new ByteArrayOutputStream();
             ExportacaoDocumento.pdf("Contrato", html, bytes);
-            try (var pdf = org.apache.pdfbox.pdmodel.PDDocument.load(bytes.toByteArray())) {
+            try (var pdf = org.apache.pdfbox.Loader.loadPDF(bytes.toByteArray())) {
                 String texto = new org.apache.pdfbox.text.PDFTextStripper().getText(pdf);
+                assertTrue(texto.contains("Maria Teste"), texto);
+                assertFalse(texto.contains("CFCANVAS1"), texto);
+            }
+            var docxBytes = new ByteArrayOutputStream();
+            ExportacaoDocumento.docx("Contrato", html, docxBytes);
+            try (var word = new org.apache.poi.xwpf.usermodel.XWPFDocument(new ByteArrayInputStream(docxBytes.toByteArray()))) {
+                String texto = word.getParagraphs().stream().map(p -> p.getText()).collect(java.util.stream.Collectors.joining("\n"));
                 assertTrue(texto.contains("Maria Teste"), texto);
                 assertFalse(texto.contains("CFCANVAS1"), texto);
             }
