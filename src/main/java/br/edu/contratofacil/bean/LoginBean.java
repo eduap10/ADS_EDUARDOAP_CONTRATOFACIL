@@ -39,7 +39,13 @@ public class LoginBean {
             return "/index.xhtml?faces-redirect=true";
         } catch (SQLException e) {
             senha = null;
-            mensagem("Não foi possível autenticar. Confira a conexão e a tabela de usuários.");
+            // SQLState identifica a categoria da falha sem registrar senha, hash ou SQL.
+            String estado = e.getSQLState();
+            if (estado == null || !estado.matches("[A-Z0-9]{5}")) estado = "XXXXX";
+            java.util.logging.Logger.getLogger(LoginBean.class.getName())
+                    .warning("Falha na autenticação: SQLState=" + estado);
+            mensagem("Não foi possível acessar o banco de dados (" + estado
+                    + "). Confira a inicialização do Tomcat.");
             return null;
         }
     }

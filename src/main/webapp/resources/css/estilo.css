@@ -724,3 +724,33 @@ html[data-cf-theme="dark"] .ui-datepicker-calendar .ui-state-active,html[data-cf
 .cf-app .cf-select-native{display:block;width:100%;box-sizing:border-box;min-height:42px;padding:9px 34px 9px 11px;border:1px solid var(--cf-ui-border);border-radius:6px;background:var(--cf-ui-input);color:var(--cf-ui-ink);font:inherit;cursor:pointer;color-scheme:light}
 html[data-cf-theme="dark"] .cf-select-native{color-scheme:dark}
 .cf-select-native:focus-visible{outline:2px solid var(--cf-ui-link);outline-offset:2px}
+
+/* Notificações: fundo e texto definidos em conjunto por severidade.
+ * A especificidade evita que a cor do tema ou do PrimeFaces seja herdada
+ * isoladamente. Mantém o contraste inclusive na tela pública de login. */
+html .ui-growl .ui-growl-item-container{
+ --cf-toast-bg:#eaf4ff;--cf-toast-ink:#17436b;--cf-toast-accent:#246bb0;
+ background:var(--cf-toast-bg)!important;color:var(--cf-toast-ink)!important;
+ border-left:4px solid var(--cf-toast-accent)!important
+}
+html .ui-growl .ui-growl-item-container.ui-growl-error,
+html .ui-growl .ui-growl-item-container.ui-growl-fatal,
+html .ui-growl .ui-growl-item-container:has(.ui-growl-image-error),
+html .ui-growl .ui-growl-item-container:has(.ui-growl-image-fatal){--cf-toast-bg:#fff0f0;--cf-toast-ink:#781919;--cf-toast-accent:#b42323}
+html .ui-growl .ui-growl-item-container.ui-growl-warn,
+html .ui-growl .ui-growl-item-container:has(.ui-growl-image-warn){--cf-toast-bg:#fff5dc;--cf-toast-ink:#694300;--cf-toast-accent:#9a6407}
+html .ui-growl .ui-growl-item-container.cf-toast-success{--cf-toast-bg:#e7f8ef;--cf-toast-ink:#14533a;--cf-toast-accent:#18794e}
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container{--cf-toast-bg:#20394e;--cf-toast-ink:#e5f2ff;--cf-toast-accent:#85c4ff}
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container.ui-growl-error,
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container.ui-growl-fatal,
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container:has(.ui-growl-image-error),
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container:has(.ui-growl-image-fatal){--cf-toast-bg:#49252d;--cf-toast-ink:#ffe3e3;--cf-toast-accent:#ff9696}
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container.ui-growl-warn,
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container:has(.ui-growl-image-warn){--cf-toast-bg:#453719;--cf-toast-ink:#fff0c2;--cf-toast-accent:#ffd077}
+html[data-cf-theme="dark"] .ui-growl .ui-growl-item-container.cf-toast-success{--cf-toast-bg:#1c3d32;--cf-toast-ink:#d7fae5;--cf-toast-accent:#79dfa8}
+html .ui-growl .ui-growl-item-container .ui-growl-item,
+html .ui-growl .ui-growl-item-container .ui-growl-message,
+html .ui-growl .ui-growl-item-container .ui-growl-title,
+html .ui-growl .ui-growl-item-container .ui-growl-message p{background:transparent!important;color:var(--cf-toast-ink)!important}
+html .ui-growl .ui-growl-item-container .ui-growl-image,
+html .ui-growl .ui-growl-item-container .ui-growl-icon-close{color:var(--cf-toast-accent)!important}

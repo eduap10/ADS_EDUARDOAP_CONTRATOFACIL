@@ -21,6 +21,21 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
   await page.getByRole("button",{name:"Criar administrador"}).click();
   await page.waitForURL("**/login.xhtml");
   await page.getByPlaceholder("Informe seu usuário").fill("ci_editor");
+  // Credencial de usuário inválida não pode ser confundida com falha JDBC.
+  await page.locator('input[type=password]').fill("SenhaErradaCI2026");
+  await page.getByRole("button",{name:"Entrar",exact:true}).click();
+  const falha=page.locator(".ui-growl-item-container").filter({hasText:"Usuário ou senha inválidos."});
+  await falha.waitFor({state:"visible"});
+  for(const tema of ["light","dark"]){
+   await page.evaluate(t=>document.documentElement.dataset.cfTheme=t,tema);
+   const contraste=await falha.evaluate(el=>{
+    const rgb=s=>s.match(/[\d.]+/g).slice(0,3).map(Number);
+    const lum=c=>rgb(c).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+    const a=lum(getComputedStyle(el).backgroundColor),b=lum(getComputedStyle(el.querySelector(".ui-growl-title")).color);
+    return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+   });
+   assert(contraste>=4.5,"Contraste insuficiente no toast: "+tema+" "+contraste);
+  }
   await page.locator('input[type=password]').fill(senha);
   await page.getByRole("button",{name:"Entrar",exact:true}).click();
   await page.waitForURL("**/index.xhtml");
