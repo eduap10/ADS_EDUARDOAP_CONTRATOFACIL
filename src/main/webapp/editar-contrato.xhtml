@@ -51,7 +51,7 @@
 <f:selectItem itemLabel="Selecione o tipo..." itemValue="#{null}" noSelectionOption="true"/>
 <f:selectItems value="#{contratoBean.tipos}" var="tipoOpcao"
  itemLabel="#{tipoOpcao.nome}" itemValue="#{tipoOpcao.id}"/>
-<p:ajax event="change" listener="#{contratoBean.selecionarTipo}"
+<p:ajax event="itemSelect" listener="#{contratoBean.selecionarTipo}"
  process="@this" update="modelo previa avisos" resetValues="true"/>
 </p:selectOneMenu>
 </div>
@@ -63,8 +63,9 @@
 <f:selectItem itemLabel="Selecione o modelo..." itemValue="#{null}" noSelectionOption="true"/>
 <f:selectItems value="#{contratoBean.modelosDoTipo}" var="modeloOpcao"
  itemLabel="#{modeloOpcao.titulo}" itemValue="#{modeloOpcao.id}"/>
-<p:ajax event="change" listener="#{contratoBean.selecionarModelo}"
- process="@this" update="tipo previa avisos"/>
+<!-- O evento nativo de seleção do PrimeFaces processa o modelo antes de atualizar o tipo. -->
+<p:ajax event="itemSelect" listener="#{contratoBean.selecionarModelo}"
+ process="@this" update="tipo previa avisos" resetValues="true"/>
 </p:selectOneMenu>
 </div>
 <div class="campo-formulario">

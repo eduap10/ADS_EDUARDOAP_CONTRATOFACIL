@@ -67,8 +67,20 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
   // Salva pela barra e comprova que o mesmo modelo entra no seletor de emissão.
   async function escolherMenu(id,rotulo){
    const menu=page.locator('[id="'+id+'"]');
+   const painel=page.locator('[id="'+id+'_panel"]');
    await menu.locator(".ui-selectonemenu-trigger").click();
-   await page.locator(".ui-selectonemenu-panel:visible li").filter({hasText:rotulo}).first().click();
+   const item=painel.getByRole("option",{name:rotulo,exact:true});
+   // Algumas versões renderizam a opção como LI sem role; identificador
+   // do painel impede selecionar opções de um outro menu aberto.
+   const alvo=await item.count()?item:painel.locator("li").filter({hasText:rotulo}).first();
+   await alvo.click();
+   await page.waitForFunction(({id,rotulo})=>{
+    const s=document.getElementById(id+"_input");
+    return s?.selectedOptions?.[0]?.textContent.trim()===rotulo.trim();
+   },{id,rotulo});
+   if(id==="form:modelo"||id==="form:tipo"){
+    await page.waitForFunction(()=>!window.PrimeFaces?.ajax?.Queue||PrimeFaces.ajax.Queue.isEmpty());
+   }
   }
   const tipo=await page.locator('[id="form:tipo_input"] option').evaluateAll(opts=>opts.find(o=>o.value)?.textContent);
   assert(tipo,"Nenhum tipo cadastrado no banco de integração");
