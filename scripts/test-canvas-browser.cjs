@@ -400,6 +400,32 @@ const html='<!doctype html><html><head><meta charset="utf-8"><style>'+css+'</sty
   assert.equal(await etiqueta.count(),1,"Limpar formato removeu a tag.");
   assert.equal(await etiqueta.getAttribute("data-cf-tag"),"{{colaborador.nome}}");
   await campos.close();
+  // Estilos pendentes no cursor: cada botão é independente, inclusive
+  // antes de digitar, e desligar negrito não deve apagar itálico.
+  const combinacao=await browser.newPage({viewport:{width:1280,height:1100}});
+  combinacao.on("pageerror",err=>failures.push(err.message));
+  await combinacao.setContent(initial("CFCANVAS1\nT|35|40|530|130|"+Buffer.from("<p>Texto</p>").toString("base64")+"\n"));
+  const caixaCombo=combinacao.locator(".cf-texto").first();
+  await caixaCombo.dblclick({position:{x:25,y:20}});
+  await combinacao.keyboard.press("End");
+  const botaoCombo=c=>combinacao.locator('[data-cf-format="'+c+'"]');
+  await botaoCombo("bold").click();
+  await botaoCombo("italic").click();
+  await botaoCombo("underline").click();
+  assert.equal(await botaoCombo("bold").getAttribute("aria-pressed"),"true");
+  assert.equal(await botaoCombo("italic").getAttribute("aria-pressed"),"true");
+  assert.equal(await botaoCombo("underline").getAttribute("aria-pressed"),"true");
+  await combinacao.keyboard.insertText(" combinado");
+  const estilos=await caixaCombo.evaluate(el=>{
+    const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);while(w.nextNode()){
+      if(w.currentNode.textContent.includes("combinado")){const p=w.currentNode.parentElement,c=getComputedStyle(p);return [Number(c.fontWeight)>=600,c.fontStyle==="italic",!!p.closest("u")||c.textDecorationLine.includes("underline")];}
+    }return [];
+  });
+  assert.deepEqual(estilos,[true,true,true]);
+  await botaoCombo("bold").click();
+  assert.equal(await botaoCombo("bold").getAttribute("aria-pressed"),"false");
+  assert.equal(await botaoCombo("italic").getAttribute("aria-pressed"),"true");
+  await combinacao.close();
   // Reproduz a captura do notebook: uma chave dividida por marcação antiga,
   // seguida de texto normal. A chave deve voltar a ser uma etiqueta inteira.
   const regressao=await browser.newPage({viewport:{width:1280,height:1100}});

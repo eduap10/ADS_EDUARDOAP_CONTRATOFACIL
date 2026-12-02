@@ -64,6 +64,39 @@ if(!base||!/^http:\/\/127\.0\.0\.1:\d+\/contratofacil\/$/.test(base)||process.en
   assert(await page.evaluate(()=>CFCanvas.salvar()));
   const conteudo=await page.locator('[id="form:conteudo"]').inputValue();
   assert.match(conteudo,/\|fundo\n/);
+  // Salva pela barra e comprova que o mesmo modelo entra no seletor de emissão.
+  async function escolherMenu(id,rotulo){
+   const menu=page.locator('[id="'+id+'"]');
+   await menu.locator(".ui-selectonemenu-trigger").click();
+   await page.locator(".ui-selectonemenu-panel:visible li").filter({hasText:rotulo}).first().click();
+  }
+  const tipo=await page.locator('[id="form:tipo_input"] option').evaluateAll(opts=>opts.find(o=>o.value)?.textContent);
+  assert(tipo,"Nenhum tipo cadastrado no banco de integração");
+  await escolherMenu("form:tipo",tipo);
+  await page.locator('[id="form:titulo"]').fill("Modelo CI acabamento");
+  await page.locator("#cfSalvarTopo").click();
+  await page.waitForURL("**/modelos.xhtml");
+  await page.goto(base+"editar-contrato.xhtml");
+  const modeloOpcao=page.locator('[id="form:modelo_input"] option').filter({hasText:"Modelo CI acabamento"});
+  assert.equal(await modeloOpcao.count(),1,"Modelo salvo não aparece antes de escolher tipo.");
+  await escolherMenu("form:modelo","Modelo CI acabamento");
+  await page.waitForFunction(()=>!!document.getElementById("form:tipo_input")?.value);
+  assert.equal(await page.locator('[id="form:tipo_input"] option:checked').textContent(),tipo);
+  const assinante=page.locator('[id="form:gestor"]');
+  const campo=await assinante.locator("input").first().boundingBox(),seta=await assinante.locator(".ui-autocomplete-dropdown").boundingBox();
+  assert(campo&&seta&&Math.abs(campo.y-seta.y)<3,"Botão de assinatura quebrou para outra linha.");
+  await page.locator(".cf-editor-help summary").click();
+  assert.equal(await page.locator(".cf-editor-help").getAttribute("open"),"");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".cf-editor-help").getAttribute("open"),null);
+  await page.goto(base+"tipos.xhtml");
+  await page.locator('[id="form:nome"]').fill("CI toast");
+  await page.getByRole("button",{name:"Salvar tipo"}).click();
+  const toast=page.locator(".ui-growl-item-container").filter({hasText:"Tipo salvo com sucesso"});
+  await toast.waitFor({state:"visible"});
+  assert.equal(await toast.count(),1,"Notificação duplicada.");
+  await toast.waitFor({state:"hidden",timeout:12000});
+  console.log("Tomcat real: salvar pelo topo, modelos, assinantes, ajuda e toast.");
   assert.equal(erros.length,0,erros.join("; "));
   console.log("Tomcat/JSF real: primeiro acesso, login, upload, propriedades, fundo, escrita e desseleção aprovados.");
  }catch(e){

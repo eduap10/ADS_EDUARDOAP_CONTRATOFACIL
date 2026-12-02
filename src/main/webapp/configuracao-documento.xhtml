@@ -10,7 +10,7 @@ xmlns:p="primefaces">
 <div class="cf-logo-guide"><div><h3>Como utilizar</h3><p>1. Selecione uma imagem PNG ou JPEG de até 1 MB.</p><p>2. No editor, insira o campo <strong>Logo da empresa</strong>.</p><p>3. Na emissão, a marca cadastrada substitui o campo. Use uma imagem de fundo quando precisar de papel timbrado completo.</p></div><div class="cf-logo-example" aria-label="Exemplo ilustrativo"><span class="cf-logo-placeholder"><i class="pi pi-image" aria-hidden="true"></i> Sua logo</span><strong>CONTRATO DE TRABALHO</strong><span>Texto do documento...</span><small>Exemplo ilustrativo</small></div></div>
 <h:form id="formLogo" enctype="multipart/form-data">
 <p:growl id="avisos" showSummary="true" showDetail="true" skipDetailIfEqualsSummary="true" life="6500" sticky="false" redisplay="false"><p:autoUpdate/></p:growl>
-<p:fileUpload mode="advanced" auto="true" chooseLabel="Selecionar logo"
+<p:fileUpload mode="advanced" auto="true" label="Selecionar logo" accept=".png,.jpg,.jpeg" uploadLabel="Enviar" cancelLabel="Cancelar"
 listener="#{configuracaoDocumentoBean.enviar}" update="avisos"
 allowTypes="/(\.|\/)(png|jpe?g)$/"/>
 </h:form></section></main></h:body></html>

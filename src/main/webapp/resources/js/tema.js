@@ -41,7 +41,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  const marcar=()=>{
   document.querySelectorAll(".ui-growl .ui-growl-item-container").forEach(el=>{
    const t=el.querySelector(".ui-growl-title")?.textContent||"";
-   if(/sucesso|\bsalv[oa]\b|\bexcluíd[oa]\b|\bcadastrad[oa]\b/i.test(t)&&! /não|erro|falha/i.test(t)){
+   if(el.classList.contains("ui-growl-info")&&/sucesso|\bsalv[oa]\b|\bexcluíd[oa]\b|\bcadastrad[oa]\b/i.test(t)&&! /não|erro|falha/i.test(t)){
     el.classList.add("cf-toast-success");
     const icon=el.querySelector(".ui-growl-image");
     if(icon&&!icon.classList.contains("pi-check-circle")){icon.classList.remove("ui-growl-image-info","pi-info-circle");icon.classList.add("pi","pi-check-circle");}

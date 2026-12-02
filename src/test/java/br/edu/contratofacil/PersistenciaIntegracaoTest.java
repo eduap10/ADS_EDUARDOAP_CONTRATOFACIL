@@ -108,9 +108,12 @@ class PersistenciaIntegracaoTest {
         dao.salvar(modelo);
         try {
             var bean = new br.edu.contratofacil.bean.ContratoBean();
-            bean.getEdicao().setTipoId(modelo.getTipoId());
+            bean.iniciar();
+            assertTrue(bean.getModelosDoTipo().stream().anyMatch(m -> m.getId().equals(modelo.getId())));
             bean.getEdicao().setModeloId(modelo.getId());
-            bean.atualizarPrevia();
+            bean.selecionarModelo();
+            assertEquals(modelo.getTipoId(), bean.getEdicao().getTipoId());
+            assertTrue(bean.getModelosDoTipo().stream().allMatch(m -> modelo.getTipoId().equals(m.getTipoId())));
             assertTrue(bean.getHtmlPrevia().contains("cf-canvas-documento"),
                 "Prévia precisa mostrar a folha visual em vez do protocolo CFCANVAS1.");
             assertFalse(bean.getHtmlPrevia().startsWith("CFCANVAS1"));

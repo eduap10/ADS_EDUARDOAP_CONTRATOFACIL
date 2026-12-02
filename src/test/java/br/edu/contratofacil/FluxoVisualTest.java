@@ -58,6 +58,20 @@ class FluxoVisualTest {
         xhtmlValido("colaboradores.xhtml");
     }
 
+    @Test void notificacoesEAjudaSaoPadronizadas() throws Exception {
+        for (String pagina : new String[]{"colaboradores","tipos","modelos","tags","contratos","editar-modelo","editar-contrato","configuracao-documento","visualizar-contrato","login","primeiro-acesso"}) {
+            String x = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/webapp",pagina+".xhtml"));
+            assertTrue(x.contains("<p:growl"), pagina);
+            assertFalse(x.contains("<p:messages"), pagina);
+            assertFalse(x.contains("<h:messages"), pagina);
+            assertEquals(1, x.split("<p:growl", -1).length - 1, pagina);
+            assertFalse(x.contains("class=\"tutorial-editor\""), pagina);
+        }
+        String editor = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/webapp/editar-modelo.xhtml"));
+        assertTrue(editor.contains("id=\"cfSalvarTopo\""));
+        assertTrue(editor.contains("id=\"salvarModelo\""));
+    }
+
     @Test void nenhumaTelaUsaOperadorModComoNomeDeVariavel() throws Exception {
         for (String nome : new String[]{"modelos.xhtml", "editar-modelo.xhtml",
                 "contratos.xhtml", "editar-contrato.xhtml"}) {
