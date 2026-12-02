@@ -14,6 +14,8 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class PersistenciaIntegracaoTest {
     @Test void diagnosticoDeInicializacaoUsaTabelaReal() throws Exception {
+        // Assim como os demais testes JDBC, exige um ambiente de integração preparado.
+        Assumptions.assumeTrue("true".equals(System.getenv("RUN_DB_INTEGRATION")));
         br.edu.contratofacil.db.DiagnosticoConexao.verificar();
     }
 
